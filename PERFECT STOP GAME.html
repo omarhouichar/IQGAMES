@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Perfect Stop: English Edition</title>
+    <style>
+        :root {
+            --bg-color: #09090b;
+            --glass: rgba(255, 255, 255, 0.1);
+            --primary: #00f2ff;
+            --success: #00ff9d;
+            --danger: #ff0055;
+            --text: #ffffff;
+            --font: system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font);
+            background-color: var(--bg-color);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* --- EMBED CARD --- */
+        .embed-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 40px 20px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 600px;
+            margin: 20px auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            min-height: 300px;
+        }
+
+        .start-btn {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 18px 40px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 0 25px rgba(0, 242, 255, 0.3);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 242, 255, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(0, 242, 255, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 242, 255, 0); }
+        }
+
+        /* --- FULLSCREEN OVERLAY --- */
+        #game-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: var(--bg-color);
+            z-index: 2147483647;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        #game-overlay.active {
+            display: flex !important;
+        }
+
+        /* --- HUD --- */
+        .hud {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            background: var(--glass);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+
+        .stat { text-align: center; }
+        .stat-label { font-size: 0.7rem; opacity: 0.6; display: block; }
+        .stat-val { font-size: 1.4rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+        /* --- GAME TRACK --- */
+        .play-field {
+            flex: 1;
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .track {
+            width: 100%;
+            height: 60px;
+            background: #1a1a1a;
+            border-radius: 30px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #333;
+            box-shadow: inset 0 0 20px #000;
+        }
+
+        .zone {
+            position: absolute;
+            top: 0; bottom: 0;
+            background: var(--success);
+            opacity: 0.6;
+            box-shadow: 0 0 20px var(--success);
+        }
+
+        .bar {
+            position: absolute;
+            top: 0; bottom: 0;
+            width: 6px;
+            background: #fff;
+            box-shadow: 0 0 15px #fff;
+            will-change: transform;
+        }
+
+        .bg-level {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 8rem;
+            font-weight: 900;
+            color: rgba(255,255,255,0.03);
+            pointer-events: none;
+        }
+
+        /* --- CONTROLS --- */
+        .btn-area { width: 100%; max-width: 400px; margin-bottom: 40px; }
+        
+        .big-btn {
+            width: 100%;
+            height: 90px;
+            background: #222;
+            border: 2px solid #444;
+            border-radius: 16px;
+            color: white;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 5px;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 8px 0 #000;
+        }
+        
+        .big-btn:active {
+            transform: translateY(8px);
+            box-shadow: none;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px; right: 20px;
+            font-size: 30px;
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        /* --- POPUPS --- */
+        .popup {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+            text-align: center;
+        }
+        .popup.show { display: flex; animation: fadeIn 0.2s; }
+        
+        @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+        
+        .popup h2 { font-size: 4rem; margin: 0; line-height: 1; }
+        .win-text { color: var(--success); text-shadow: 0 0 30px var(--success); }
+        .lose-text { color: var(--danger); text-shadow: 0 0 30px var(--danger); }
+        
+        /* Feedback Text Style - English LTR */
+        .feedback-msg {
+            color: #00f2ff;
+            font-size: 1.5rem;
+            margin: 15px 0 30px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+            line-height: 1.4;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .retry-btn {
+            padding: 15px 50px;
+            font-size: 1.2rem;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- EMBED CARD -->
+    <div class="embed-card">
+        <h1 style="margin:0; font-size:2.5rem; background:-webkit-linear-gradient(#00f2ff, #00ff9d); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">PERFECT STOP</h1>
+        <p style="color:#888; margin:15px 0 30px;">Can you hit the green zone?</p>
+        <button class="start-btn" onclick="PS_Game.launch()">PLAY NOW</button>
+    </div>
+
+    <!-- GAME OVERLAY -->
+    <div id="game-overlay">
+        <button class="close-btn" onclick="PS_Game.exit()">&times;</button>
+
+        <div class="hud">
+            <div class="stat"><span class="stat-label">LEVEL</span><span class="stat-val" id="d-level">1</span></div>
+            <div class="stat"><span class="stat-label">SCORE</span><span class="stat-val" id="d-score">0</span></div>
+            <div class="stat"><span class="stat-label">BEST</span><span class="stat-val" id="d-best">-</span></div>
+        </div>
+
+        <div class="play-field" onmousedown="PS_Game.stop(event)" ontouchstart="PS_Game.stop(event)">
+            <div class="bg-level" id="d-bg-level">1</div>
+            <div class="track" id="track-el">
+                <div class="zone" id="zone-el"></div>
+                <div class="bar" id="bar-el"></div>
+            </div>
+        </div>
+
+        <div class="btn-area">
+            <button class="big-btn" id="btn-main" onmousedown="PS_Game.stop(event)" ontouchstart="PS_Game.stop(event)">STOP</button>
+        </div>
+
+        <!-- GAME OVER POPUP -->
+        <div class="popup" id="pop-lose">
+            <h2 class="lose-text">GAME OVER</h2>
+            <p style="color:#aaa; font-size:1.2rem; margin-top:5px;">Final Score: <span id="d-final-score">0</span></p>
+            
+            <!-- ENGLISH FEEDBACK AREA -->
+            <div id="d-feedback" class="feedback-msg"></div>
+            
+            <button class="retry-btn" onclick="PS_Game.restart()">TRY AGAIN</button>
+        </div>
+
+        <!-- WIN POPUP -->
+        <div class="popup" id="pop-win" style="background:rgba(0,255,157,0.2); pointer-events:none;">
+            <h2 class="win-text">PERFECT</h2>
+        </div>
+    </div>
+
+    <script>
+        const PS_Game = {
+            active: false,
+            running: false,
+            level: 1,
+            score: 0,
+            best: 0,
+            pos: 0, dir: 1, speed: 0.5,
+            target: 0, width: 20,
+            els: {},
+            audio: null,
+
+            init: function() {
+                try { this.best = localStorage.getItem('ps_best') || 0; } catch(e) { this.best = 0; }
+
+                this.els = {
+                    overlay: document.getElementById('game-overlay'),
+                    bar: document.getElementById('bar-el'),
+                    zone: document.getElementById('zone-el'),
+                    level: document.getElementById('d-level'),
+                    score: document.getElementById('d-score'),
+                    best: document.getElementById('d-best'),
+                    bgLevel: document.getElementById('d-bg-level'),
+                    losePop: document.getElementById('pop-lose'),
+                    winPop: document.getElementById('pop-win'),
+                    finalScore: document.getElementById('d-final-score'),
+                    feedback: document.getElementById('d-feedback'),
+                    btn: document.getElementById('btn-main')
+                };
+                
+                this.els.best.textContent = this.best;
+            },
+
+            launch: function() {
+                this.init();
+                this.active = true;
+                this.els.overlay.classList.add('active');
+                
+                if (!this.audio) {
+                    try { this.audio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+                } else if (this.audio.state === 'suspended') {
+                    this.audio.resume();
+                }
+
+                this.restart();
+            },
+
+            exit: function() {
+                this.active = false;
+                this.running = false;
+                this.els.overlay.classList.remove('active');
+            },
+
+            restart: function() {
+                this.level = 1;
+                this.score = 0;
+                this.els.losePop.classList.remove('show');
+                this.nextLevel();
+            },
+
+            nextLevel: function() {
+                this.els.level.textContent = this.level;
+                this.els.score.textContent = this.score;
+                this.els.bgLevel.textContent = this.level;
+                this.els.btn.style.borderColor = '#444';
+                this.els.btn.style.color = '#fff';
+                this.els.btn.innerText = "STOP";
+
+                this.speed = 0.6 + (this.level * 0.15);
+                this.width = Math.max(5, 25 - (this.level * 1.5));
+                const safeMax = 100 - this.width;
+                this.target = Math.floor(Math.random() * safeMax);
+
+                this.els.zone.style.left = this.target + '%';
+                this.els.zone.style.width = this.width + '%';
+                this.els.bar.style.transform = 'translateX(0px)';
+
+                this.pos = 0;
+                this.dir = 1;
+                this.running = true;
+                this.loop();
+            },
+
+            loop: function() {
+                if (!this.running || !this.active) return;
+                this.pos += this.speed * this.dir;
+                if (this.pos >= 100) { this.pos = 100; this.dir = -1; } 
+                else if (this.pos <= 0) { this.pos = 0; this.dir = 1; }
+
+                const trackWidth = document.getElementById('track-el').clientWidth;
+                const px = (this.pos / 100) * trackWidth;
+                this.els.bar.style.transform = `translateX(${px}px)`;
+
+                requestAnimationFrame(() => this.loop());
+            },
+
+            stop: function(e) {
+                if (e && e.cancelable) e.preventDefault();
+                if (!this.running || !this.active) return;
+
+                this.running = false;
+                const hit = this.pos;
+                const start = this.target - 0.5;
+                const end = this.target + this.width + 0.5;
+
+                if (hit >= start && hit <= end) {
+                    this.doWin();
+                } else {
+                    this.doLose();
+                }
+            },
+
+            doWin: function() {
+                this.playSound(600, 'sine');
+                this.score += (10 * this.level);
+                this.updateBest();
+                this.els.winPop.classList.add('show');
+                this.els.btn.style.borderColor = '#00ff9d';
+                this.els.btn.style.color = '#00ff9d';
+                this.els.btn.innerText = "NICE!";
+                setTimeout(() => {
+                    this.els.winPop.classList.remove('show');
+                    this.level++;
+                    this.nextLevel();
+                }, 1000);
+            },
+
+            doLose: function() {
+                this.playSound(150, 'sawtooth');
+                this.els.finalScore.textContent = this.score;
+
+                // --- ENGLISH FEEDBACK LOGIC ---
+                let msg = "";
+                if (this.score === 0) {
+                    msg = "Rough start. Focus!";
+                } else if (this.score < 100) {
+                    msg = "Not bad! Keep practicing.";
+                } else if (this.score < 250) {
+                    msg = "Great reflexes! You're getting it.";
+                } else if (this.score < 500) {
+                    msg = "Amazing! Almost a pro.";
+                } else {
+                    msg = "GODLIKE! Unbelievable focus!";
+                }
+                this.els.feedback.textContent = msg;
+                // ------------------------------
+
+                this.els.losePop.classList.add('show');
+                this.els.btn.style.borderColor = '#ff0055';
+                this.els.btn.style.color = '#ff0055';
+            },
+
+            updateBest: function() {
+                if (this.score > this.best) {
+                    this.best = this.score;
+                    this.els.best.textContent = this.best;
+                    try { localStorage.setItem('ps_best', this.best); } catch(e){}
+                }
+            },
+
+            playSound: function(freq, type) {
+                if (!this.audio) return;
+                const osc = this.audio.createOscillator();
+                const gain = this.audio.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                osc.connect(gain);
+                gain.connect(this.audio.destination);
+                osc.start();
+                gain.gain.exponentialRampToValueAtTime(0.00001, this.audio.currentTime + 0.3);
+                osc.stop(this.audio.currentTime + 0.3);
+            }
+        };
+
+        window.onload = function() { PS_Game.init(); };
+        window.onkeydown = function(e) {
+            if (e.code === 'Space' && PS_Game.active) {
+                if (PS_Game.running) PS_Game.stop(e);
+                else if (document.getElementById('pop-lose').classList.contains('show')) PS_Game.restart();
+            }
+        }
+    </script>
+</body>
+</html>

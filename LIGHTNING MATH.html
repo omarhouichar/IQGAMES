@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lightning Math 2025 - Roast Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;800&family=Orbitron:wght@500;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- VISUALS --- */
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+
+        .font-cyber { font-family: 'Orbitron', sans-serif; }
+
+        /* Full Screen Overlay Background */
+        .bg-modern {
+            background: 
+                radial-gradient(circle at 50% 100%, rgba(56, 189, 248, 0.1) 0%, transparent 50%),
+                linear-gradient(to bottom, #0f172a, #1e293b);
+        }
+
+        /* Glass Card */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px) rotate(-2deg); }
+            40% { transform: translateX(6px) rotate(2deg); }
+            60% { transform: translateX(-3px) rotate(-1deg); }
+            80% { transform: translateX(3px) rotate(1deg); }
+        }
+        .shake-effect { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; border-color: #ef4444 !important; }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .modal-enter { animation: popIn 0.3s ease-out forwards; }
+
+        /* Floating Points */
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+        }
+        .floater {
+            position: absolute;
+            animation: floatUp 0.8s ease-out forwards;
+            pointer-events: none;
+            font-weight: 900;
+            z-index: 50;
+        }
+
+        #app-root { position: fixed; inset: 0; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+    <div id="launcher-card" class="w-full max-w-md mx-auto my-8 p-6 bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl text-center cursor-pointer hover:scale-[1.02] transition-transform group">
+        <div class="mb-4 inline-flex p-4 rounded-full bg-sky-500/10 border border-sky-500/20 group-hover:bg-sky-500/20 transition-colors">
+            <i class="fa-solid fa-bolt text-4xl text-sky-400"></i>
+        </div>
+        <h2 class="text-2xl font-black font-cyber text-white mb-2 italic">LIGHTNING<span class="text-sky-400">MATH</span></h2>
+        <p class="text-slate-400 text-sm mb-6">Test your speed. 4 Seconds. Prepare to be roasted.</p>
+        <button class="px-8 py-3 bg-sky-500 text-white font-bold font-cyber rounded-lg shadow-lg shadow-sky-500/30">
+            PLAY GAME
+        </button>
+    </div>
+
+    <div id="app-root" class="bg-modern flex flex-col items-center justify-center hidden">
+        
+        <div class="absolute top-0 w-full p-6 flex justify-between items-start z-10">
+            <div class="flex flex-col">
+                <span class="text-[10px] font-bold text-sky-400/80 tracking-[0.2em] uppercase font-cyber">Score</span>
+                <span id="score-val" class="text-5xl font-black text-white drop-shadow-lg font-cyber">0</span>
+            </div>
+            <button id="btn-exit" class="text-slate-500 hover:text-white transition p-2">
+                <i class="fa-solid fa-xmark fa-xl"></i>
+            </button>
+        </div>
+
+        <div id="game-board" class="relative w-full max-w-md p-8 mx-4 glass-panel rounded-3xl flex flex-col items-center transition-all duration-300">
+            
+            <div class="w-full h-2 bg-slate-800/50 rounded-full mb-10 overflow-hidden">
+                <div id="timer-bar" class="h-full bg-sky-400 shadow-[0_0_15px_rgba(56,189,248,0.5)] w-full"></div>
+            </div>
+
+            <div class="h-32 flex items-center justify-center w-full mb-8">
+                <div id="math-txt" class="text-6xl md:text-7xl font-black font-cyber tracking-wider text-white drop-shadow-2xl">
+                    5 + 3 = 8
+                </div>
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-5">
+                <button id="btn-wrong" class="h-24 rounded-2xl bg-rose-500/10 hover:bg-rose-500 hover:text-white text-rose-500 border border-rose-500/30 active:scale-95 transition-all flex items-center justify-center group">
+                    <i class="fa-solid fa-xmark text-5xl transition-transform group-hover:scale-110"></i>
+                </button>
+
+                <button id="btn-right" class="h-24 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500 hover:text-white text-emerald-500 border border-emerald-500/30 active:scale-95 transition-all flex items-center justify-center group">
+                    <i class="fa-solid fa-check text-5xl transition-transform group-hover:scale-110"></i>
+                </button>
+            </div>
+            
+            <div class="mt-6 text-center opacity-30 text-white text-xs font-mono tracking-widest">
+                4.0 SECONDS
+            </div>
+        </div>
+
+        <div id="menu-layer" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/90 backdrop-blur-xl">
+            <div class="text-center max-w-xs w-full modal-enter">
+                <div class="mb-6 inline-flex p-4 rounded-full bg-sky-500/10 border border-sky-500/20 shadow-lg shadow-sky-500/10">
+                    <i class="fa-solid fa-bolt text-5xl text-sky-400"></i>
+                </div>
+                <h1 class="text-4xl font-black font-cyber text-white mb-2 italic">LIGHTNING<span class="text-sky-400">MATH</span></h1>
+                <p class="text-slate-400 mb-8 text-sm font-bold uppercase tracking-widest">Ready for the Roast?</p>
+                
+                <button id="btn-start" class="w-full py-4 bg-white text-slate-950 rounded-xl text-lg font-black font-cyber hover:bg-sky-50 hover:scale-[1.02] active:scale-95 transition-all">
+                    START GAME
+                </button>
+                <div class="mt-4 text-slate-500 text-xs font-mono">High Score: <span id="menu-best">0</span></div>
+            </div>
+        </div>
+
+        <div id="game-over-layer" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-sm">
+            <div class="w-full max-w-xs p-6 text-center modal-enter bg-slate-900/80 border border-white/10 rounded-2xl shadow-2xl">
+                
+                <div class="text-rose-400 font-cyber font-bold text-lg mb-2 tracking-widest animate-pulse">GAME OVER</div>
+                
+                <div id="death-reason" class="text-xs text-slate-400 mb-6 font-mono uppercase tracking-wider">Time Expired</div>
+
+                <div class="mb-8">
+                    <div class="text-[10px] text-sky-400 font-bold uppercase tracking-widest mb-2">The Verdict</div>
+                    <div id="rank-msg" class="text-xl font-bold text-white italic leading-tight px-2">Good Job!</div>
+                </div>
+
+                <button id="btn-restart" class="w-full py-4 bg-sky-500 text-white rounded-xl text-lg font-black font-cyber hover:bg-sky-400 active:scale-95 transition-all shadow-lg shadow-sky-500/30 mb-3 uppercase">
+                    Redeem Yourself
+                </button>
+                
+                <button id="btn-to-menu" class="text-slate-400 hover:text-white text-xs font-bold uppercase tracking-wider py-2">
+                    Main Menu
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* * --- 1. SOUND DESIGN --- */
+        const AudioSys = {
+            ctx: new (window.AudioContext || window.webkitAudioContext)(),
+            init() { if (this.ctx.state === 'suspended') this.ctx.resume(); },
+            playPop() {
+                this.init();
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.frequency.setValueAtTime(400, t);
+                osc.frequency.exponentialRampToValueAtTime(800, t + 0.1);
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+                osc.type = 'sine';
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.15);
+            },
+            playThud() {
+                this.init();
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.frequency.setValueAtTime(150, t);
+                osc.frequency.exponentialRampToValueAtTime(50, t + 0.2);
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+                osc.type = 'triangle'; 
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.2);
+            },
+            playPowerDown() {
+                this.init();
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.frequency.setValueAtTime(300, t);
+                osc.frequency.exponentialRampToValueAtTime(50, t + 0.5);
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.linearRampToValueAtTime(0, t + 0.5);
+                osc.type = 'sine';
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.5);
+            }
+        };
+
+        /* * --- 2. GAME LOGIC --- */
+        const UI = {
+            launcher: document.getElementById('launcher-card'),
+            root: document.getElementById('app-root'),
+            menu: document.getElementById('menu-layer'),
+            gameOver: document.getElementById('game-over-layer'),
+            board: document.getElementById('game-board'),
+            score: document.getElementById('score-val'),
+            equation: document.getElementById('math-txt'),
+            timer: document.getElementById('timer-bar'),
+            reason: document.getElementById('death-reason'),
+            best: document.getElementById('menu-best'),
+            rankMsg: document.getElementById('rank-msg')
+        };
+
+        let Game = {
+            active: false,
+            score: 0,
+            maxTime: 4000, // SET TO 4 SECONDS
+            currTime: 0,
+            lastTime: 0,
+            isCorrect: false,
+            frameId: null
+        };
+
+        UI.best.innerText = localStorage.getItem('lm_best') || 0;
+
+        // --- SYSTEM CONTROLS ---
+        UI.launcher.onclick = () => {
+            UI.root.classList.remove('hidden');
+            UI.menu.classList.remove('hidden');
+            UI.gameOver.classList.add('hidden');
+        };
+
+        document.getElementById('btn-exit').onclick = () => {
+            Game.active = false;
+            cancelAnimationFrame(Game.frameId);
+            UI.root.classList.add('hidden');
+        };
+
+        function startGame() {
+            AudioSys.playPop();
+            Game.score = 0;
+            Game.active = true;
+            UI.score.innerText = '0';
+            
+            UI.timer.classList.remove('bg-rose-500');
+            UI.timer.classList.add('bg-sky-400');
+            
+            UI.menu.classList.add('hidden');
+            UI.gameOver.classList.add('hidden');
+            
+            nextRound();
+            requestAnimationFrame(loop);
+        }
+
+        function nextRound() {
+            // Difficulty: Starts at 4000ms (4s), drops by 20ms per score, min 1.5s
+            Game.maxTime = Math.max(1500, 4000 - (Game.score * 20));
+            Game.currTime = Game.maxTime;
+            Game.lastTime = performance.now();
+
+            const cap = Math.min(10 + Game.score, 99);
+            const n1 = Math.floor(Math.random() * cap) + 1;
+            const n2 = Math.floor(Math.random() * cap) + 1;
+            const isAdd = Math.random() > 0.5;
+            
+            const real = isAdd ? n1 + n2 : n1 - n2;
+            Game.isCorrect = Math.random() > 0.5;
+            
+            let show = real;
+            if (!Game.isCorrect) {
+                const diff = (Math.floor(Math.random() * 3) + 1) * (Math.random() > 0.5 ? 1 : -1);
+                show = real + diff;
+                if (show === real) show += 1;
+            }
+
+            UI.equation.innerText = `${n1} ${isAdd ? '+' : '-'} ${n2} = ${show}`;
+        }
+
+        function loop(now) {
+            if (!Game.active) return;
+            
+            const dt = now - Game.lastTime;
+            Game.lastTime = now;
+            Game.currTime -= dt;
+
+            const pct = (Game.currTime / Game.maxTime) * 100;
+            UI.timer.style.width = `${pct}%`;
+            
+            if (pct < 25) {
+                UI.timer.classList.remove('bg-sky-400');
+                UI.timer.classList.add('bg-rose-500');
+            } else {
+                UI.timer.classList.add('bg-sky-400');
+                UI.timer.classList.remove('bg-rose-500');
+            }
+
+            if (Game.currTime <= 0) {
+                gameOver("Time Expired");
+            } else {
+                Game.frameId = requestAnimationFrame(loop);
+            }
+        }
+
+        function check(userTrue) {
+            if (!Game.active) return;
+
+            if (userTrue === Game.isCorrect) {
+                Game.score++;
+                UI.score.innerText = Game.score;
+                AudioSys.playPop();
+                
+                const el = document.createElement('div');
+                el.innerText = '+1';
+                el.className = 'floater text-4xl text-sky-400 font-cyber';
+                el.style.left = '50%';
+                el.style.top = '30%';
+                UI.board.appendChild(el);
+                setTimeout(() => el.remove(), 800);
+
+                nextRound();
+            } else {
+                gameOver("Wrong Answer");
+            }
+        }
+
+        // --- NEW ROAST LOGIC ---
+        function getRoast(score) {
+            // Helper to pick random item
+            const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+            if (score === 0) {
+                return pick([
+                    "Did you even try?", 
+                    "My cat is smarter.", 
+                    "The button is on the screen...", 
+                    "Math isn't for everyone.",
+                    "Embarrassing."
+                ]);
+            }
+            if (score <= 5) {
+                return pick([
+                    "Did you sleep in class?", 
+                    "Try using your fingers.", 
+                    "Are you guessing?", 
+                    "My calculator is crying.",
+                    "Big oof."
+                ]);
+            }
+            if (score <= 15) {
+                return pick([
+                    "Mediocrity achieved.", 
+                    "Slightly better than a toddler.", 
+                    "My grandma plays faster.", 
+                    "Don't quit your day job.",
+                    "Warm up round?"
+                ]);
+            }
+            if (score <= 25) {
+                return pick([
+                    "Okay, not terrible.", 
+                    "You know what numbers are.", 
+                    "Average. Very average.", 
+                    "I've seen worse.",
+                    "Keep grinding."
+                ]);
+            }
+            if (score <= 40) {
+                return pick([
+                    "Nerd alert!", 
+                    "Show off.", 
+                    "Go touch some grass.", 
+                    "Finally, some brain cells.",
+                    "Actually impressive."
+                ]);
+            }
+            // High scores
+            return pick([
+                "Are you a robot?", 
+                "CHEAT CODES ACTIVATED.", 
+                "Math God confirmed.", 
+                "Your brain is huge.",
+                "Einstein is shaking."
+            ]);
+        }
+
+        function gameOver(msg) {
+            Game.active = false;
+            cancelAnimationFrame(Game.frameId);
+            AudioSys.playThud();
+            
+            UI.board.classList.add('shake-effect');
+            setTimeout(() => UI.board.classList.remove('shake-effect'), 400);
+
+            const curBest = parseInt(localStorage.getItem('lm_best') || 0);
+            if (Game.score > curBest) {
+                localStorage.setItem('lm_best', Game.score);
+                UI.best.innerText = Game.score;
+            }
+
+            // --- APPLY ROAST ---
+            const roastText = getRoast(Game.score);
+
+            setTimeout(() => {
+                AudioSys.playPowerDown();
+                UI.reason.innerText = msg;
+                UI.rankMsg.innerText = `"${roastText}"`; // Add quotes for effect
+                
+                // Style change depending on score (Red for bad, Gold for good)
+                if(Game.score < 10) UI.rankMsg.className = "text-xl font-bold text-rose-400 italic leading-tight px-2";
+                else if(Game.score > 30) UI.rankMsg.className = "text-xl font-bold text-amber-400 italic leading-tight px-2";
+                else UI.rankMsg.className = "text-xl font-bold text-white italic leading-tight px-2";
+
+                UI.gameOver.classList.remove('hidden');
+            }, 400);
+        }
+
+        // Binds
+        document.getElementById('btn-start').onclick = startGame;
+        document.getElementById('btn-restart').onclick = startGame;
+        document.getElementById('btn-to-menu').onclick = () => {
+            UI.gameOver.classList.add('hidden');
+            UI.menu.classList.remove('hidden');
+        };
+
+        document.getElementById('btn-right').onclick = () => check(true);
+        document.getElementById('btn-wrong').onclick = () => check(false);
+        
+        window.onkeydown = (e) => {
+            if (!Game.active) return;
+            if (e.key === 'ArrowLeft') check(false);
+            if (e.key === 'ArrowRight') check(true);
+        };
+
+        document.addEventListener('dblclick', (e) => e.preventDefault(), {passive: false});
+
+    </script>
+</body>
+</html>

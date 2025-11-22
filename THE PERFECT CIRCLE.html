@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Perfect Circle 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Fonts & Animation */
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap');
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #050505;
+            color: white;
+            overflow: hidden; /* Prevent scrolling */
+            touch-action: none; /* Prevent browser zooming/swiping */
+        }
+
+        canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Neon Glow Utilities */
+        .text-neon {
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5), 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        .text-neon-green {
+            color: #4ade80;
+            text-shadow: 0 0 10px #4ade80, 0 0 20px #22c55e;
+        }
+        .text-neon-red {
+            color: #f87171;
+            text-shadow: 0 0 10px #f87171, 0 0 20px #ef4444;
+        }
+        .text-neon-gold {
+            color: #facc15;
+            text-shadow: 0 0 10px #facc15, 0 0 20px #eab308;
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Animations */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 0; }
+        }
+        .guide-dot::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px; height: 20px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            animation: pulse-ring 1.5s infinite;
+            z-index: -1;
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .pop-in { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100dvh; /* Dynamic viewport height */
+        }
+    </style>
+</head>
+<body class="bg-black select-none">
+
+    <!-- AUDIO SYSTEM (Hidden) -->
+    <!-- We use Web Audio API in JS, no audio tags needed -->
+
+    <div id="game-container" class="flex flex-col items-center justify-center relative">
+
+        <!-- UI: Start Screen -->
+        <div id="start-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/90 transition-opacity duration-500">
+            <div class="text-center space-y-6 p-6">
+                <div class="relative inline-block">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-cyan-400 to-purple-600 rounded-full blur opacity-75 animate-pulse"></div>
+                    <h1 class="relative text-6xl md:text-8xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
+                        CIRCLE
+                    </h1>
+                </div>
+                <p class="text-gray-400 text-lg md:text-xl tracking-widest uppercase font-light">Master The Shape</p>
+                
+                <button id="btn-start" class="group relative px-8 py-4 bg-white text-black font-bold text-xl rounded-full overflow-hidden transition-transform hover:scale-105 active:scale-95">
+                    <span class="relative z-10">START DRAWING</span>
+                    <div class="absolute inset-0 bg-gradient-to-r from-cyan-300 to-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                </button>
+                
+                <p class="text-xs text-gray-600 mt-8">Experience best with sound ON</p>
+            </div>
+        </div>
+
+        <!-- UI: HUD -->
+        <div id="hud" class="absolute top-0 left-0 w-full p-6 flex justify-between items-start z-20 pointer-events-none opacity-0 transition-opacity duration-500">
+            <div>
+                <p class="text-gray-500 text-xs font-bold tracking-widest uppercase">Best Score</p>
+                <p id="best-score" class="text-2xl font-mono font-bold text-white">0.0%</p>
+            </div>
+            <button id="btn-fullscreen" class="pointer-events-auto p-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur transition">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+        </div>
+
+        <!-- UI: Instructions / Feedback -->
+        <div id="message-area" class="absolute top-1/4 w-full text-center z-10 pointer-events-none">
+            <p id="instruction-text" class="text-gray-500 text-sm tracking-[0.2em] uppercase animate-pulse">Draw a perfect circle</p>
+        </div>
+
+        <!-- UI: Result Overlay -->
+        <div id="result-overlay" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+            <div class="glass-panel p-8 rounded-2xl text-center transform scale-90 transition-transform duration-300 flex flex-col items-center pop-in">
+                <p class="text-gray-400 text-sm uppercase tracking-widest mb-2">Accuracy</p>
+                <h2 id="score-display" class="text-7xl font-black mb-2 text-white">0%</h2>
+                <p id="score-comment" class="text-lg font-medium text-cyan-300 mb-6">Not bad...</p>
+                <div class="h-1 w-full bg-gray-700 rounded-full overflow-hidden">
+                    <div id="score-bar" class="h-full bg-gradient-to-r from-red-500 to-green-500 w-0 transition-all duration-1000"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- The Canvas -->
+        <canvas id="gameCanvas" class="absolute inset-0 z-0"></canvas>
+        
+        <!-- Center Dot Guide -->
+        <div id="center-dot" class="absolute w-2 h-2 bg-white rounded-full opacity-0 transition-opacity duration-300 pointer-events-none guide-dot z-10"></div>
+
+    </div>
+
+    <script>
+        /**
+         * THE PERFECT CIRCLE 2025
+         * Logic & Rendering
+         */
+
+        // --- Game State ---
+        const state = {
+            isDrawing: false,
+            points: [],
+            bestScore: 0,
+            canvasRect: null,
+            isGameActive: false,
+            startTime: 0
+        };
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('start-screen');
+        const hud = document.getElementById('hud');
+        const centerDot = document.getElementById('center-dot');
+        const scoreDisplay = document.getElementById('score-display');
+        const scoreComment = document.getElementById('score-comment');
+        const resultOverlay = document.getElementById('result-overlay');
+        const scoreBar = document.getElementById('score-bar');
+        const bestScoreEl = document.getElementById('best-score');
+        const instructionText = document.getElementById('instruction-text');
+        const btnStart = document.getElementById('btn-start');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        // --- Audio System (Synthesizer) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'start') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(440, now + 0.1);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'draw') {
+                // Subtle drone while drawing
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(100, now);
+                gainNode.gain.setValueAtTime(0.05, now);
+                osc.start(now);
+                return { osc, gainNode }; // Return to stop later
+            } else if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.2);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } else if (type === 'fail') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+        
+        let drawSound = null;
+
+        // --- Initialization ---
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            state.canvasRect = canvas.getBoundingClientRect();
+            
+            // Center dot position
+            centerDot.style.left = (window.innerWidth / 2) + 'px';
+            centerDot.style.top = (window.innerHeight / 2) + 'px';
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Helper to safely request fullscreen
+        function safeRequestFullscreen(element) {
+            if (element.requestFullscreen) {
+                element.requestFullscreen()
+                    .catch(err => {
+                        console.warn("Fullscreen blocked or denied:", err);
+                    });
+            }
+        }
+
+        btnStart.addEventListener('click', () => {
+            startScreen.style.opacity = '0';
+            setTimeout(() => startScreen.style.display = 'none', 500);
+            hud.style.opacity = '1';
+            state.isGameActive = true;
+            playSound('start');
+            
+            // Use safe fullscreen request with error handling
+            safeRequestFullscreen(document.documentElement);
+        });
+
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                safeRequestFullscreen(document.documentElement);
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen()
+                        .catch(err => console.warn("Exit fullscreen denied:", err)); 
+                }
+            }
+        });
+
+        // --- Drawing Logic ---
+        function getPoint(e) {
+            // Handle both Mouse and Touch
+            const x = e.touches ? e.touches[0].clientX : e.clientX;
+            const y = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x, y };
+        }
+
+        function startDrawing(e) {
+            if (!state.isGameActive) return;
+            
+            // Clear previous result
+            resultOverlay.classList.add('hidden');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            state.isDrawing = true;
+            state.points = [];
+            state.startTime = Date.now();
+            
+            const p = getPoint(e);
+            state.points.push(p);
+            
+            // Visuals
+            instructionText.style.opacity = '0';
+            centerDot.style.opacity = '1'; // Show guide center
+            
+            // Audio
+            if (drawSound) { drawSound.osc.stop(); }
+            drawSound = playSound('draw');
+        }
+
+        function moveDrawing(e) {
+            if (!state.isDrawing) return;
+            e.preventDefault(); // Stop scrolling on mobile
+
+            const p = getPoint(e);
+            state.points.push(p);
+            
+            // Draw Line
+            renderLiveLine();
+            
+            // Modulate sound based on speed (simple effect)
+            if (drawSound) {
+                const len = state.points.length;
+                if (len > 5) {
+                    drawSound.osc.frequency.setTargetAtTime(100 + (len/2), audioCtx.currentTime, 0.1);
+                }
+            }
+        }
+
+        function stopDrawing() {
+            if (!state.isDrawing) return;
+            state.isDrawing = false;
+            
+            if (drawSound) {
+                drawSound.osc.stop();
+                drawSound = null;
+            }
+
+            // Check if circle is closed (roughly) and has enough points
+            if (state.points.length < 20) {
+                resetGame("Too short!");
+                return;
+            }
+
+            analyzeShape();
+        }
+
+        function renderLiveLine() {
+            if (state.points.length < 2) return;
+
+            ctx.beginPath();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 4;
+            
+            // Glowing Effect
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = 'cyan';
+            ctx.strokeStyle = 'white';
+
+            // Draw path
+            ctx.moveTo(state.points[0].x, state.points[0].y);
+            for (let i = 1; i < state.points.length; i++) {
+                ctx.lineTo(state.points[i].x, state.points[i].y);
+            }
+            ctx.stroke();
+            ctx.closePath();
+        }
+
+        // --- Math & Scoring Algorithm ---
+        function analyzeShape() {
+            const points = state.points;
+
+            // 1. Calculate Centroid (Center of the drawn shape)
+            let sumX = 0, sumY = 0;
+            points.forEach(p => { sumX += p.x; sumY += p.y; });
+            const centerX = sumX / points.length;
+            const centerY = sumY / points.length;
+
+            // 2. Calculate distances from centroid to each point
+            let distances = [];
+            let sumDist = 0;
+            points.forEach(p => {
+                const d = Math.sqrt(Math.pow(p.x - centerX, 2) + Math.pow(p.y - centerY, 2));
+                distances.push(d);
+                sumDist += d;
+            });
+
+            // 3. Average Radius
+            const avgRadius = sumDist / points.length;
+
+            // 4. Calculate Deviation (Standard Deviation)
+            let sumSqDiff = 0;
+            distances.forEach(d => {
+                sumSqDiff += Math.pow(d - avgRadius, 2);
+            });
+            const variance = sumSqDiff / points.length;
+            const stdDev = Math.sqrt(variance);
+
+            // 5. Calculate Closure Error (Gap between start and end)
+            const start = points[0];
+            const end = points[points.length - 1];
+            const gap = Math.sqrt(Math.pow(start.x - end.x, 2) + Math.pow(start.y - end.y, 2));
+            const gapPenalty = (gap / avgRadius) * 100; // Normalize gap by size
+
+            // 6. Score Calculation
+            // A perfect circle has 0 deviation.
+            // Allow some tolerance.
+            const deviationPercentage = (stdDev / avgRadius) * 100;
+            
+            // Base score logic: 100 - (deviation * factor) - (gap * factor)
+            let score = 100 - (deviationPercentage * 2.5) - (gapPenalty * 0.5);
+            
+            if (score < 0) score = 0;
+            if (score > 100) score = 100;
+            
+            // Visual render of the center
+            drawAnalysis(centerX, centerY, avgRadius, score);
+            
+            showResult(score);
+        }
+
+        function drawAnalysis(cx, cy, r, score) {
+            // Clear and redraw the user line cleanly
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 1. Draw Ideal Circle (Faint)
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 0;
+            ctx.stroke();
+
+            // 2. Draw User Line Color-Coded by Accuracy
+            // We color the line based on the score for visual feedback
+            let color = score > 90 ? '#4ade80' : (score > 70 ? '#facc15' : '#f87171'); // Green, Gold, Red
+            
+            ctx.beginPath();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = color;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 5;
+            
+            ctx.moveTo(state.points[0].x, state.points[0].y);
+            for (let i = 1; i < state.points.length; i++) {
+                ctx.lineTo(state.points[i].x, state.points[i].y);
+            }
+            ctx.stroke();
+        }
+
+        function showResult(score) {
+            const finalScore = score.toFixed(1);
+            scoreDisplay.innerText = finalScore + '%';
+            scoreBar.style.width = finalScore + '%';
+            
+            let comment = "";
+            let styleClass = "";
+            
+            // --- Funny / Varied Feedback System ---
+            const feedbacks = {
+                godlike: ["GODLIKE!", "ARE YOU A ROBOT?", "PERFECTION!", "FRAME THIS NOW!"],
+                amazing: ["Unreal Precision!", "Geometry Wizard!", "Smooth Operator!", "So Satisfying!"],
+                great: ["Excellent Work!", "Close Enough!", "Solid Circle!", "Respectable!"],
+                good: ["Not Bad!", "Decent Effort!", "Getting There!", "Acceptable."],
+                bad: ["Is that a potato?", "A bit wobbly...", "Too much coffee?", "My cat draws better."],
+                terrible: ["Is that an egg?", "Abstract Art?", "You tried...", "Geometry is hard."]
+            };
+            
+            // Random selector helper
+            const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+            if (score >= 98) { 
+                comment = pick(feedbacks.godlike); 
+                styleClass = "text-neon"; 
+                playSound('success'); 
+            } else if (score >= 90) { 
+                comment = pick(feedbacks.amazing); 
+                styleClass = "text-neon-green"; 
+                playSound('success'); 
+            } else if (score >= 80) { 
+                comment = pick(feedbacks.great); 
+                styleClass = "text-neon-green"; 
+                playSound('success'); 
+            } else if (score >= 60) { 
+                comment = pick(feedbacks.good); 
+                styleClass = "text-neon-gold"; 
+                playSound('success'); 
+            } else if (score >= 30) { 
+                comment = pick(feedbacks.bad); 
+                styleClass = "text-white"; 
+                playSound('fail'); 
+            } else { 
+                comment = pick(feedbacks.terrible); 
+                styleClass = "text-neon-red"; 
+                playSound('fail'); 
+            }
+            
+            scoreComment.innerText = comment;
+            scoreComment.className = "text-lg font-medium mb-6 " + styleClass;
+            
+            resultOverlay.classList.remove('hidden');
+            centerDot.style.opacity = '0';
+            
+            if (score > state.bestScore) {
+                state.bestScore = score;
+                bestScoreEl.innerText = finalScore + '%';
+                bestScoreEl.classList.add('text-green-400');
+            }
+        }
+
+        function resetGame(msg) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            instructionText.innerText = msg || "Draw a perfect circle";
+            instructionText.style.opacity = '1';
+            centerDot.style.opacity = '0';
+        }
+
+        // Event Listeners
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', moveDrawing);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseleave', stopDrawing);
+
+        canvas.addEventListener('touchstart', startDrawing, {passive: false});
+        canvas.addEventListener('touchmove', moveDrawing, {passive: false});
+        canvas.addEventListener('touchend', stopDrawing);
+
+    </script>
+</body>
+</html>

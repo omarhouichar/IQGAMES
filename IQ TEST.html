@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoIQ - 2025 Cognitive Challenge</title>
+    <style>
+        :root {
+            --primary: #7B68EE;
+            --primary-light: #9370DB;
+            --primary-dark: #6A5ACD;
+            --secondary: #00CED1;
+            --accent: #FF6B6B;
+            --success: #00D4AA;
+            --background: #0F0F1E;
+            --surface: #1A1A2E;
+            --surface-light: #252547;
+            --text-primary: #E6E6FA;
+            --text-secondary: #B0B0D0;
+            --border-radius: 12px;
+            --border-radius-sm: 6px;
+            --border-radius-lg: 16px;
+            --box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --glow: 0 0 8px rgba(123, 104, 238, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(123, 104, 238, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 206, 209, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 50% 50%, rgba(255, 107, 107, 0.05) 0%, transparent 30%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--box-shadow);
+            padding: 20px;
+            margin-bottom: 12px;
+            transition: var(--transition);
+            animation: fadeIn 0.6s ease;
+            border: 1px solid var(--surface-light);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .active {
+            display: block;
+            animation: slideUp 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        h1 {
+            color: var(--text-primary);
+            text-align: center;
+            margin-bottom: 12px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 12px rgba(123, 104, 238, 0.3);
+        }
+
+        h2 {
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        p {
+            line-height: 1.4;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--border-radius-lg);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            box-shadow: 0 3px 8px rgba(123, 104, 238, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 12px rgba(123, 104, 238, 0.4);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--secondary), #00A8A8);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 5px 12px rgba(0, 206, 209, 0.4);
+        }
+
+        .btn-large {
+            padding: 12px 28px;
+            font-size: 0.9rem;
+            border-radius: 20px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-10 {
+            margin-top: 10px;
+        }
+
+        .mb-10 {
+            margin-bottom: 10px;
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .option {
+            background: var(--surface-light);
+            border: 2px solid transparent;
+            border-radius: var(--border-radius);
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option:hover {
+            background: var(--surface-light);
+            transform: translateX(4px);
+            border-color: var(--primary);
+        }
+
+        .option.selected {
+            border-color: var(--primary);
+            background: var(--surface-light);
+            box-shadow: var(--glow);
+        }
+
+        .option.correct {
+            border-color: var(--success);
+            background: rgba(0, 212, 170, 0.1);
+            box-shadow: 0 0 8px rgba(0, 212, 170, 0.5);
+        }
+
+        .option.incorrect {
+            border-color: var(--accent);
+            background: rgba(255, 107, 107, 0.1);
+            box-shadow: 0 0 8px rgba(255, 107, 107, 0.5);
+        }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .option-letter {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 26px;
+            height: 26px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border-radius: 50%;
+            margin-right: 10px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            box-shadow: 0 2px 5px rgba(123, 104, 238, 0.3);
+        }
+
+        .option.correct .option-letter {
+            background: linear-gradient(135deg, var(--success), #00b894);
+        }
+
+        .option.incorrect .option-letter {
+            background: linear-gradient(135deg, var(--accent), #e84393);
+        }
+
+        .progress-container {
+            width: 100%;
+            background: var(--surface-light);
+            border-radius: 50px;
+            margin: 14px 0;
+            height: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 50px;
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background-image: linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.2) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.2) 50%,
+                rgba(255, 255, 255, 0.2) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 10px 10px;
+            animation: move 1s linear infinite;
+        }
+
+        .question-number {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .pattern {
+            font-size: 1.5rem;
+            text-align: center;
+            margin: 14px 0;
+            letter-spacing: 6px;
+        }
+
+        .result-score {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin: 14px 0;
+            text-shadow: 0 0 12px rgba(123, 104, 238, 0.3);
+        }
+
+        .feedback {
+            font-size: 1.2rem;
+            text-align: center;
+            margin: 14px 0;
+            font-weight: 600;
+            color: var(--text-primary);
+            min-height: 60px;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            background: var(--surface-light);
+            border: 1px solid var(--surface-light);
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 120px;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 35px;
+            height: 35px;
+            border: 2px solid rgba(123, 104, 238, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        .timer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .timer-progress {
+            width: 26px;
+            height: 26px;
+            margin-right: 5px;
+            position: relative;
+        }
+
+        .timer-circle {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-background {
+            fill: none;
+            stroke: var(--surface-light);
+            stroke-width: 3;
+        }
+
+        .timer-progress-circle {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-dasharray: 113;
+            stroke-dashoffset: 113;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .sound-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--surface-light);
+            border: none;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            z-index: 10;
+        }
+
+        .sound-toggle:hover {
+            color: var(--text-primary);
+            background: var(--surface);
+        }
+
+        .time-indicator {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            margin-left: 5px;
+        }
+
+        .explanation-container {
+            margin-top: 14px;
+            padding: 12px;
+            background: var(--surface-light);
+            border-radius: var(--border-radius);
+            border-left: 3px solid var(--primary);
+            display: none;
+        }
+
+        .explanation-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            font-size: 0.8rem;
+        }
+
+        .explanation-text {
+            color: var(--text-secondary);
+            line-height: 1.3;
+            font-size: 0.8rem;
+        }
+
+        .next-btn-container {
+            margin-top: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes move {
+            0% { background-position: 0 0; }
+            100% { background-position: 10px 10px; }
+        }
+
+        /* Desktop-specific compact styles */
+        @media (min-width: 768px) {
+            .container {
+                max-width: 550px;
+            }
+            
+            .card {
+                padding: 18px;
+            }
+            
+            h1 {
+                font-size: 1.6rem;
+                margin-bottom: 10px;
+            }
+            
+            .question-text {
+                font-size: 1rem;
+            }
+            
+            .options-container {
+                gap: 6px;
+                margin-top: 12px;
+            }
+            
+            .option {
+                padding: 8px 12px;
+            }
+            
+            .option-letter {
+                width: 24px;
+                height: 24px;
+                font-size: 0.75rem;
+                margin-right: 8px;
+            }
+            
+            .progress-container {
+                margin: 12px 0;
+            }
+            
+            .explanation-container {
+                margin-top: 12px;
+                padding: 10px;
+            }
+            
+            .next-btn-container {
+                margin-top: 12px;
+            }
+            
+            .result-score {
+                font-size: 2.5rem;
+            }
+            
+            .feedback {
+                font-size: 1.1rem;
+                min-height: 50px;
+                padding: 10px;
+            }
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 480px) {
+            .card {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            h2 {
+                font-size: 1.2rem;
+            }
+
+            .option {
+                padding: 9px 12px;
+            }
+
+            .pattern {
+                font-size: 1.3rem;
+                letter-spacing: 4px;
+            }
+            
+            .question-text {
+                font-size: 1rem;
+            }
+        }
+
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(123, 104, 238, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(123, 104, 238, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(123, 104, 238, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sound Toggle -->
+        <button id="sound-toggle" class="sound-toggle" title="Toggle Sound">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+        </button>
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <div class="card text-center">
+                <h1>NeoIQ Cognitive Challenge</h1>
+                <p>Welcome to the 2025 edition of our intelligence assessment. This test evaluates your critical thinking and ability to avoid common cognitive traps.</p>
+                <p>Questions have <strong>adaptive timing</strong> based on complexity. You'll get immediate feedback after each answer.</p>
+                <div class="mt-10">
+                    <button id="start-btn" class="btn btn-large pulse">Begin Challenge</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="screen">
+            <div class="card text-center">
+                <h2>Initializing Neural Matrix</h2>
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+                <p>Calibrating cognitive measurement protocols...</p>
+            </div>
+        </div>
+
+        <!-- Question Screen -->
+        <div id="question-screen" class="screen">
+            <div class="card">
+                <div class="question-number">
+                    <span>Question <span id="current-question">1</span> of 10</span>
+                    <div class="timer">
+                        <div class="timer-progress">
+                            <svg class="timer-circle" viewBox="0 0 26 26">
+                                <circle class="timer-background" cx="13" cy="13" r="11"></circle>
+                                <circle class="timer-progress-circle" cx="13" cy="13" r="11"></circle>
+                            </svg>
+                            <div class="timer-text" id="timer-text">25</div>
+                        </div>
+                        <span id="time-label">seconds</span>
+                        <span class="time-indicator" id="time-indicator"></span>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+                <div id="question-container">
+                    <!-- Question content will be inserted here by JavaScript -->
+                </div>
+                <div class="options-container" id="options-container">
+                    <!-- Options will be inserted here by JavaScript -->
+                </div>
+                
+                <!-- Explanation Container -->
+                <div class="explanation-container" id="explanation-container">
+                    <div class="explanation-title" id="explanation-title"></div>
+                    <div class="explanation-text" id="explanation-text"></div>
+                </div>
+                
+                <!-- Next Button Container -->
+                <div class="next-btn-container" id="next-btn-container">
+                    <button id="next-btn" class="btn btn-large">Next Question</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen">
+            <div class="card text-center">
+                <h1>Cognitive Analysis Complete</h1>
+                <div class="result-score" id="final-score">0/10</div>
+                <div class="feedback" id="feedback-message">
+                    <!-- Feedback will be inserted here by JavaScript -->
+                </div>
+                <p>Your ability to avoid cognitive traps has been measured against our advanced metrics.</p>
+                <div class="mt-10">
+                    <button id="retake-btn" class="btn btn-large btn-secondary">Retake Challenge</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced IQ Test Questions with tricky logic and adaptive timing
+        const questions = [
+            {
+                type: "math",
+                question: "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?",
+                options: ["$0.05", "$0.10", "$0.15", "$1.00"],
+                correct: 0,
+                time: 25,
+                difficulty: "hard",
+                explanation: "If the ball was $0.10, the bat would be $1.10 (a dollar more), making the total $1.20. ($0.05 ball + $1.05 bat = $1.10)."
+            },
+            {
+                type: "logic",
+                question: "In a lake, there is a patch of lily pads. Every day, the patch doubles in size. If it takes 48 days for the patch to cover the entire lake, how long would it take for the patch to cover half of the lake?",
+                options: ["24 days", "47 days", "46 days", "12 days"],
+                correct: 1,
+                time: 20,
+                difficulty: "hard",
+                explanation: "If it doubles every day, the day before it is full (day 48), it must have been half full."
+            },
+            {
+                type: "math",
+                question: "If it takes 5 machines 5 minutes to make 5 widgets, how long would it take 100 machines to make 100 widgets?",
+                options: ["5 minutes", "20 minutes", "100 minutes", "500 minutes"],
+                correct: 0,
+                time: 20,
+                difficulty: "medium",
+                explanation: "The rate is constant: 1 machine takes 5 minutes to make 1 widget. Therefore, 100 machines working simultaneously will still take 5 minutes to make their respective widgets."
+            },
+            {
+                type: "logic",
+                question: "You are running a race and you overtake the person in second place. What place are you in now?",
+                options: ["First place", "Second place", "Third place", "Fourth place"],
+                correct: 1,
+                time: 15,
+                difficulty: "medium",
+                explanation: "If you pass the person in second, you take their spot. The person in First is still ahead of you."
+            },
+            {
+                type: "verbal",
+                question: "Mary's father has five daughters: 1. Nana, 2. Nene, 3. Nini, 4. Nono. What is the name of the fifth daughter?",
+                options: ["Nunu", "Mary", "Nana", "Nini"],
+                correct: 1,
+                time: 15,
+                difficulty: "easy",
+                explanation: "The first sentence states 'Mary's father...'"
+            },
+            {
+                type: "logic",
+                question: "Some months have 31 days, others have 30 days. How many have 28 days?",
+                options: ["1 (February)", "7 months", "12 (All of them)", "6 months"],
+                correct: 2,
+                time: 15,
+                difficulty: "easy",
+                explanation: "Every single month has at least 28 days."
+            },
+            {
+                type: "verbal",
+                question: "A farmer had 17 sheep. All but 9 died. How many does he have left?",
+                options: ["8", "9", "17", "26"],
+                correct: 1,
+                time: 15,
+                difficulty: "medium",
+                explanation: "'All but 9 died' means 9 survived."
+            },
+            {
+                type: "logic",
+                question: "An electric train is traveling north at 100 mph. The wind is blowing west at 10 mph. Which way does the smoke blow?",
+                options: ["Southeast", "West", "North", "Nowhere (No smoke)"],
+                correct: 3,
+                time: 15,
+                difficulty: "medium",
+                explanation: "Electric trains don't run on coal or wood, so they don't produce smoke!"
+            },
+            {
+                type: "logic",
+                question: "How much dirt is there in a hole that measures 3 feet deep, 6 feet long, and 4 feet wide?",
+                options: ["72 cubic feet", "36 cubic feet", "12 cubic feet", "None"],
+                correct: 3,
+                time: 15,
+                difficulty: "medium",
+                explanation: "There is no dirt in a hole! If there were dirt, it wouldn't be a hole."
+            },
+            {
+                type: "math",
+                question: "Take 1000. Add 40. Add another 1000. Add 30. Add another 1000. Add 20. Add another 1000. Add 10. What is the total?",
+                options: ["5000", "4100", "4200", "5100"],
+                correct: 1,
+                time: 25,
+                difficulty: "hard",
+                explanation: "Don't feel bad! Most people calculate 4090 + 10 = 5000, but the math is actually 4100."
+            }
+        ];
+
+        // Feedback messages based on score ranges
+        const feedbackMessages = {
+            low: [
+                "Critical thinking circuits need recalibration...",
+                "Your cognitive processor fell for most of the traps!",
+                "Even a simple calculator would have done better...",
+                "Your brain's trap-detection module needs an upgrade."
+            ],
+            medium: [
+                "You avoided some traps but fell for others.",
+                "Your critical thinking shows potential but needs refinement.",
+                "You're running at standard human capacity for trap detection.",
+                "Your cognitive algorithms detected some but not all traps."
+            ],
+            high: [
+                "Impressive trap detection! Your critical thinking is sharp.",
+                "Your cognitive architecture avoided most common pitfalls!",
+                "High-efficiency critical thinking detected. Are you a logic engine?",
+                "Your mental processing avoided the traps with precision!"
+            ],
+            perfect: [
+                "Flawless execution! Your trap detection is impeccable.",
+                "Perfect score! You're a cognitive trap ninja!",
+                "Cognitive abilities exceed our trap detection scale. Incredible!",
+                "Your brain is clearly running on advanced critical thinking protocols."
+            ]
+        };
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const retakeBtn = document.getElementById('retake-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+        const currentQuestionEl = document.getElementById('current-question');
+        const progressBar = document.getElementById('progress-bar');
+        const questionContainer = document.getElementById('question-container');
+        const optionsContainer = document.getElementById('options-container');
+        const finalScoreEl = document.getElementById('final-score');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const timerText = document.getElementById('timer-text');
+        const timerProgressCircle = document.querySelector('.timer-progress-circle');
+        const timeIndicator = document.getElementById('time-indicator');
+        const timeLabel = document.getElementById('time-label');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationTitle = document.getElementById('explanation-title');
+        const explanationText = document.getElementById('explanation-text');
+        const nextBtnContainer = document.getElementById('next-btn-container');
+
+        // Test State
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let selectedOption = null;
+        let timer;
+        let timeLeft;
+        let totalTime;
+        let soundEnabled = true;
+        let score = 0;
+
+        // Audio Context and Sounds
+        let audioContext;
+        let sounds = {};
+
+        // Initialize audio context and sounds
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create more pleasant sounds
+                sounds.start = createSoftTone(523.25, 0.3, 0.5); // C5
+                sounds.select = createSoftTone(659.25, 0.2, 0.2); // E5
+                sounds.correct = createSuccessSound();
+                sounds.incorrect = createGentleErrorSound();
+                sounds.timeup = createTimeUpSound();
+                sounds.complete = createCompleteSound();
+                
+                console.log("Audio initialized successfully");
+            } catch (e) {
+                console.error("Audio initialization failed:", e);
+                soundEnabled = false;
+                soundToggle.style.opacity = "0.5";
+            }
+        }
+
+        // Create a soft tone (replaces the harsh beep)
+        function createSoftTone(frequency, duration, volume) {
+            return function() {
+                if (!soundEnabled || !audioContext) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'sine';
+                
+                // Gentle fade in and out
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(volume * 0.7, audioContext.currentTime + 0.05);
+                gainNode.gain.linearRampToValueAtTime(volume, audioContext.currentTime + 0.1);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            };
+        }
+
+        // Create success sound (correct answer)
+        function createSuccessSound() {
+            return function() {
+                if (!soundEnabled || !audioContext) return;
+                
+                // Play a pleasant ascending chord
+                const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                const times = [0, 0.1, 0.2];
+                
+                times.forEach((time, i) => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = notes[i];
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0, audioContext.currentTime + time);
+                    gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + time + 0.05);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + time + 0.4);
+                    
+                    oscillator.start(audioContext.currentTime + time);
+                    oscillator.stop(audioContext.currentTime + time + 0.4);
+                });
+            };
+        }
+
+        // Create a gentle error sound (softer and less harsh)
+        function createGentleErrorSound() {
+            return function() {
+                if (!soundEnabled || !audioContext) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Use a gentle descending tone instead of harsh noise
+                oscillator.frequency.setValueAtTime(440.00, audioContext.currentTime); // A4
+                oscillator.frequency.linearRampToValueAtTime(349.23, audioContext.currentTime + 0.3); // F4
+                oscillator.type = 'sine'; // Use sine wave for softer sound
+                
+                // Much softer volume with gentle fade
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.15, audioContext.currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            };
+        }
+
+        // Create time-up sound (less alarming)
+        function createTimeUpSound() {
+            return function() {
+                if (!soundEnabled || !audioContext) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Use a gentle descending tone
+                oscillator.frequency.setValueAtTime(392.00, audioContext.currentTime); // G4
+                oscillator.frequency.linearRampToValueAtTime(261.63, audioContext.currentTime + 0.5); // C4
+                oscillator.type = 'sine';
+                
+                // Softer volume
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.8);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.8);
+            };
+        }
+
+        // Create test completion sound
+        function createCompleteSound() {
+            return function() {
+                if (!soundEnabled || !audioContext) return;
+                
+                // Play a pleasant ascending melody
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                const times = [0, 0.15, 0.3, 0.45];
+                
+                times.forEach((time, i) => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = notes[i];
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0, audioContext.currentTime + time);
+                    gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + time + 0.05);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + time + 0.3);
+                    
+                    oscillator.start(audioContext.currentTime + time);
+                    oscillator.stop(audioContext.currentTime + time + 0.3);
+                });
+            };
+        }
+
+        // Toggle sound on/off
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundToggle.style.opacity = soundEnabled ? "1" : "0.5";
+            
+            // Play a test sound if enabling
+            if (soundEnabled && sounds.select) {
+                sounds.select();
+            }
+        }
+
+        // Initialize the test
+        function initTest() {
+            // Play start sound
+            if (sounds.start) sounds.start();
+            
+            startScreen.classList.remove('active');
+            loadingScreen.classList.add('active');
+            
+            // Reset score
+            score = 0;
+            
+            // Simulate loading time
+            setTimeout(() => {
+                loadingScreen.classList.remove('active');
+                questionScreen.classList.add('active');
+                showQuestion(currentQuestionIndex);
+                startTimer();
+            }, 2000);
+        }
+
+        // Display a question
+        function showQuestion(index) {
+            const question = questions[index];
+            currentQuestionEl.textContent = index + 1;
+            
+            // Update progress bar
+            progressBar.style.width = `${((index + 1) / questions.length) * 100}%`;
+            
+            // Clear previous content
+            questionContainer.innerHTML = '';
+            optionsContainer.innerHTML = '';
+            
+            // Hide explanation and next button
+            explanationContainer.style.display = 'none';
+            nextBtnContainer.style.display = 'none';
+            
+            // Update time indicator based on question difficulty
+            updateTimeIndicator(question.difficulty);
+            
+            // Reset timer with question-specific time
+            resetTimer(question.time);
+            
+            // Create question content
+            let questionHTML = `
+                <div class="question-text">${question.question}</div>
+            `;
+            
+            // Add special formatting based on question type
+            if (question.type === 'math') {
+                questionHTML += `<div class="pattern">🧮 Math Challenge</div>`;
+            } else if (question.type === 'logic') {
+                questionHTML += `<div class="pattern">⚡ Logic Puzzle</div>`;
+            } else if (question.type === 'verbal') {
+                questionHTML += `<div class="pattern">🔤 Verbal Reasoning</div>`;
+            }
+            
+            questionContainer.innerHTML = questionHTML;
+            
+            // Create options
+            const optionLetters = ['A', 'B', 'C', 'D'];
+            question.options.forEach((option, i) => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'option';
+                optionEl.innerHTML = `
+                    <span class="option-letter">${optionLetters[i]}</span>
+                    <span class="option-text">${option}</span>
+                `;
+                optionEl.addEventListener('click', () => selectOption(i, optionEl));
+                optionsContainer.appendChild(optionEl);
+            });
+            
+            // Reset selected option
+            selectedOption = null;
+        }
+
+        // Update time indicator based on difficulty
+        function updateTimeIndicator(difficulty) {
+            let text = '';
+            let color = '';
+            
+            switch(difficulty) {
+                case 'easy':
+                    text = 'Easy';
+                    color = 'var(--success)';
+                    break;
+                case 'medium':
+                    text = 'Medium';
+                    color = 'var(--secondary)';
+                    break;
+                case 'hard':
+                    text = 'Challenging';
+                    color = 'var(--accent)';
+                    break;
+            }
+            
+            timeIndicator.textContent = text;
+            timeIndicator.style.color = color;
+        }
+
+        // Handle option selection
+        function selectOption(index, optionEl) {
+            // If already selected, do nothing
+            if (selectedOption !== null) return;
+            
+            // Play selection sound
+            if (sounds.select) sounds.select();
+            
+            // Remove selected class from all options
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            
+            // Add selected class to clicked option
+            optionEl.classList.add('selected');
+            selectedOption = index;
+            
+            // Save the answer immediately when selected
+            userAnswers[currentQuestionIndex] = selectedOption;
+            
+            // Stop the timer when an answer is selected
+            clearInterval(timer);
+            
+            // Disable all options to prevent further clicks
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.add('disabled');
+            });
+            
+            // Check if answer is correct
+            const isCorrect = selectedOption === questions[currentQuestionIndex].correct;
+            
+            // Update score
+            if (isCorrect) {
+                score++;
+            }
+            
+            // Apply visual feedback
+            if (isCorrect) {
+                optionEl.classList.add('correct');
+                if (sounds.correct) sounds.correct();
+                explanationTitle.textContent = "✅ Correct!";
+            } else {
+                optionEl.classList.add('incorrect');
+                if (sounds.incorrect) sounds.incorrect();
+                explanationTitle.textContent = "❌ Incorrect";
+                
+                // Also show the correct answer
+                const correctIndex = questions[currentQuestionIndex].correct;
+                document.querySelectorAll('.option')[correctIndex].classList.add('correct');
+            }
+            
+            // Show explanation
+            explanationText.textContent = questions[currentQuestionIndex].explanation;
+            explanationContainer.style.display = 'block';
+            
+            // Show next button
+            nextBtnContainer.style.display = 'block';
+        }
+
+        // Start the timer for the current question
+        function startTimer() {
+            const currentQuestion = questions[currentQuestionIndex];
+            timeLeft = currentQuestion.time;
+            totalTime = timeLeft;
+            
+            updateTimerDisplay();
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    // Play time-up sound
+                    if (sounds.timeup) sounds.timeup();
+                    
+                    // Mark as unanswered
+                    userAnswers[currentQuestionIndex] = -1;
+                    
+                    // Show explanation
+                    explanationTitle.textContent = "⏰ Time's Up!";
+                    explanationText.textContent = questions[currentQuestionIndex].explanation;
+                    explanationContainer.style.display = 'block';
+                    
+                    // Show the correct answer
+                    const correctIndex = questions[currentQuestionIndex].correct;
+                    document.querySelectorAll('.option')[correctIndex].classList.add('correct');
+                    
+                    // Show next button
+                    nextBtnContainer.style.display = 'block';
+                }
+            }, 1000);
+        }
+
+        // Reset the timer
+        function resetTimer(time) {
+            clearInterval(timer);
+            timeLeft = time;
+            totalTime = time;
+            updateTimerDisplay();
+        }
+
+        // Update the timer display
+        function updateTimerDisplay() {
+            timerText.textContent = timeLeft;
+            const offset = (1 - timeLeft / totalTime) * 113;
+            timerProgressCircle.style.strokeDashoffset = offset;
+            
+            // Change color when time is running out
+            if (timeLeft <= 5) {
+                timerProgressCircle.style.stroke = 'var(--accent)';
+            } else {
+                timerProgressCircle.style.stroke = 'var(--secondary)';
+            }
+        }
+
+        // Move to next question
+        function nextQuestion() {
+            // Move to next question or show results
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                showQuestion(currentQuestionIndex);
+                startTimer();
+            } else {
+                showResults();
+            }
+        }
+
+        // Calculate and display results
+        function showResults() {
+            // Play completion sound
+            if (sounds.complete) sounds.complete();
+            
+            // Update UI
+            questionScreen.classList.remove('active');
+            resultScreen.classList.add('active');
+            finalScoreEl.textContent = `${score}/10`;
+            
+            // Select and display feedback message
+            let feedbackCategory;
+            if (score <= 3) {
+                feedbackCategory = 'low';
+            } else if (score <= 6) {
+                feedbackCategory = 'medium';
+            } else if (score <= 9) {
+                feedbackCategory = 'high';
+            } else {
+                feedbackCategory = 'perfect';
+            }
+            
+            const messages = feedbackMessages[feedbackCategory];
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            feedbackMessageEl.textContent = randomMessage;
+        }
+
+        // Reset the test
+        function resetTest() {
+            currentQuestionIndex = 0;
+            userAnswers = [];
+            selectedOption = null;
+            clearInterval(timer);
+            
+            resultScreen.classList.remove('active');
+            startScreen.classList.add('active');
+        }
+
+        // Event Listeners
+        startBtn.addEventListener('click', initTest);
+        retakeBtn.addEventListener('click', resetTest);
+        nextBtn.addEventListener('click', nextQuestion);
+        soundToggle.addEventListener('click', toggleSound);
+
+        // Initialize audio when user interacts with the page
+        document.addEventListener('click', function initAudioOnInteraction() {
+            if (!audioContext) {
+                initAudio();
+            }
+            document.removeEventListener('click', initAudioOnInteraction);
+        });
+    </script>
+</body>
+</html>

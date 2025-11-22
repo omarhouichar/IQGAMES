@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Percentage Sniper 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* 2025 Modern Reset & Styles */
+        :root {
+            --primary: #00f0ff;
+            --secondary: #7000ff;
+            --bg: #050505;
+            --surface: #121212;
+            --success: #00ff9d;
+            --danger: #ff0055;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg);
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+        }
+
+        /* Game Container - Uses dvh for mobile browser bar support */
+        .game-container {
+            position: fixed;
+            inset: 0;
+            height: 100dvh; /* Dynamic Viewport Height */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            touch-action: none;
+        }
+
+        /* Centering Wrapper: Locks text inside circle perfectly */
+        .game-circle-wrapper {
+            position: relative;
+            width: min(80vw, 400px);
+            height: min(80vw, 400px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* SVG Overlay */
+        #game-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+            transform: rotate(-90deg); /* Rotate entire SVG so 0 is at top */
+        }
+
+        .neon-circle-bg {
+            stroke: #1a1a1a;
+            stroke-width: 8;
+        }
+
+        .neon-circle-progress {
+            stroke: var(--primary);
+            stroke-width: 8;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 8px var(--primary));
+            transition: stroke-dashoffset 0s linear;
+            /* No transform needed here as SVG parent is rotated */
+        }
+
+        /* Text inside the circle */
+        .target-display {
+            position: absolute;
+            z-index: 110;
+            pointer-events: none;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            mix-blend-mode: lighten;
+        }
+
+        .target-number-text {
+            /* Responsive font size: minimum 3rem, preferred 10vw, max 5rem */
+            font-size: clamp(3rem, 12vw, 5rem);
+            font-weight: 900;
+            font-family: 'Orbitron', sans-serif;
+            line-height: 1;
+            color: white;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+        }
+
+        .target-label {
+            font-size: clamp(0.6rem, 3vw, 0.9rem);
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 2px;
+            display: block;
+            opacity: 0.8;
+        }
+
+        /* UI Overlay Elements */
+        .ui-overlay {
+            position: fixed;
+            top: 20px;
+            left: 5%;
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            z-index: 120;
+            pointer-events: none;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            text-align: center;
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 50px rgba(0, 240, 255, 0.1);
+            max-width: 90%;
+            width: 350px;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, var(--secondary), var(--primary));
+            border: none;
+            padding: 15px 40px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 10px 20px rgba(0, 240, 255, 0.3);
+            transition: transform 0.1s, box-shadow 0.1s;
+            touch-action: manipulation;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 10px rgba(0, 240, 255, 0.2);
+        }
+
+        /* Start Screen */
+        #start-screen {
+            z-index: 300;
+            background: var(--bg);
+        }
+
+        .hint-text {
+            position: absolute;
+            bottom: 10%;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.9rem;
+            animation: fadePulse 2s infinite;
+            pointer-events: none;
+            width: 100%;
+            text-align: center;
+        }
+
+        @keyframes fadePulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+        
+        /* Particle Canvas */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 50;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particles"></canvas>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="modal active">
+        <div class="modal-content">
+            <h1 class="text-4xl font-bold text-white mb-2" style="font-family: 'Orbitron'">PERCENTAGE<br><span style="color:var(--primary)">SNIPER</span></h1>
+            <p class="text-gray-400 mb-6">Visual Estimation Training</p>
+            <div class="space-y-4 mb-8 text-left bg-gray-900 p-4 rounded-lg border border-gray-800">
+                <div class="flex items-center">
+                    <span class="w-2 h-2 bg-cyan-400 rounded-full mr-3"></span>
+                    <p class="text-sm text-gray-300">Hold screen to fill.</p>
+                </div>
+                <div class="flex items-center">
+                    <span class="w-2 h-2 bg-cyan-400 rounded-full mr-3"></span>
+                    <p class="text-sm text-gray-300">Release at target %.</p>
+                </div>
+            </div>
+            <button class="btn-primary" id="btn-start">START</button>
+        </div>
+    </div>
+
+    <!-- UI -->
+    <div class="ui-overlay">
+        <div class="stat-box">
+            <div class="text-xs text-gray-400 uppercase">Streak</div>
+            <div id="streak-display" class="text-xl font-bold text-cyan-400">0</div>
+        </div>
+        <div class="stat-box">
+            <div class="text-xs text-gray-400 uppercase">Rank</div>
+            <div id="rank-display" class="text-xl font-bold text-purple-400">Rookie</div>
+        </div>
+    </div>
+
+    <!-- Interactive Zone -->
+    <div class="game-container" id="game-area">
+        
+        <!-- Wrapper ensures text stays perfectly centered inside the circle -->
+        <div class="game-circle-wrapper">
+            <div class="target-display">
+                <span class="target-label">TARGET</span>
+                <span id="target-number" class="target-number-text">0</span>
+                <span style="font-size: 1.2rem; color: #888; font-weight: bold">%</span>
+            </div>
+
+            <svg viewBox="0 0 100 100" id="game-svg">
+                <circle cx="50" cy="50" r="45" fill="none" class="neon-circle-bg" />
+                <circle id="progress-circle" cx="50" cy="50" r="45" fill="none" class="neon-circle-progress" stroke-dasharray="282.7" stroke-dashoffset="282.7" />
+            </svg>
+        </div>
+
+        <p class="hint-text" id="instruction-text">Tap & Hold</p>
+    </div>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="modal">
+        <div class="modal-content">
+            <div id="result-title" class="text-2xl font-bold mb-2 text-white">RESULT</div>
+            <div class="flex justify-center gap-6 my-6">
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 mb-1">TARGET</div>
+                    <div id="res-target" class="text-3xl font-bold text-gray-300">--</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 mb-1">YOURS</div>
+                    <div id="res-actual" class="text-3xl font-bold text-cyan-400">--</div>
+                </div>
+            </div>
+            <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 mb-6">
+                <div class="text-xs text-gray-500 uppercase mb-1">Error</div>
+                <div id="res-error" class="text-4xl font-black text-white font-mono">--</div>
+                <div id="res-comment" class="text-sm mt-3 text-purple-300 italic px-2">--</div>
+            </div>
+            <button class="btn-primary" id="btn-next">NEXT</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * CONFIG & FUNNY MESSAGES
+         */
+        const CONFIG = {
+            radius: 45,
+            circumference: 2 * Math.PI * 45,
+            baseSpeed: 50 // Percent per second
+        };
+
+        const COMMENTS = {
+            perfect: [
+                "AIMBOT DETECTED! 🤖",
+                "Are you a cyborg? 🦾",
+                "Pixel Perfect! 🎯",
+                "My CPU is shaking... 🥶",
+                "NASA called, they want you. 🚀",
+                "0% Error? Sus. 🤨"
+            ],
+            great: [ 
+                "Surgical precision! 🏥",
+                "Human calculator? 🧮",
+                "Scary accurate! 👻",
+                "Clean shot, sniper.",
+                "Better than 99% of humans."
+            ],
+            good: [ 
+                "Respectable effort. 👍",
+                "Not bad, not bad.",
+                "You've got the eye. 👁️",
+                "Solid math skills.",
+                "I'll accept it."
+            ],
+            okay: [ 
+                "Close... ish? 🤏",
+                "Coffee needed? ☕",
+                "Slightly sus aim.",
+                "You tried. Here's a cookie. 🍪",
+                "Mediocre but passing.",
+                "My grandma is faster. 👵"
+            ],
+            bad: [ 
+                "Did you sneeze? 🤧",
+                "Are your eyes closed? 😑",
+                "Emotional Damage. 💥",
+                "Geometry is hard, huh? 📐",
+                "Complete disaster. 🌪️",
+                "Were you guessing? 🎲",
+                "My cat aims better. 🐈"
+            ]
+        };
+
+        const state = {
+            isPlaying: false,
+            isHolding: false,
+            targetPercent: 0,
+            currentFill: 0,
+            streak: 0,
+            lastFrameTime: 0
+        };
+
+        // --- Audio Engine ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let oscNode = null;
+        let gainNode = null;
+
+        const Sound = {
+            init: () => {
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+            },
+            startFilling: () => {
+                if (oscNode || !state.isHolding) return;
+
+                oscNode = audioCtx.createOscillator();
+                gainNode = audioCtx.createGain();
+                
+                oscNode.type = 'sine';
+                oscNode.frequency.setValueAtTime(200, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                
+                oscNode.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscNode.start();
+            },
+            updatePitch: (percentage) => {
+                if (oscNode) {
+                    // Pitch ramp: 200Hz -> 800Hz
+                    const freq = 200 + (percentage * 6); 
+                    oscNode.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+                }
+            },
+            stopFilling: () => {
+                if (oscNode) {
+                    const now = audioCtx.currentTime;
+                    gainNode.gain.setTargetAtTime(0, now, 0.05);
+                    oscNode.stop(now + 0.1);
+                    oscNode = null;
+                    gainNode = null;
+                }
+            },
+            playResult: (isPerfect) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (isPerfect) {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); 
+                    osc.frequency.setValueAtTime(783.99, now + 0.1);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.2);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                }
+            }
+        };
+
+        // --- Elements ---
+        const els = {
+            circle: document.getElementById('progress-circle'),
+            target: document.getElementById('target-number'),
+            streak: document.getElementById('streak-display'),
+            rank: document.getElementById('rank-display'),
+            modals: {
+                start: document.getElementById('start-screen'),
+                result: document.getElementById('result-modal')
+            },
+            gameArea: document.getElementById('game-area'),
+            hint: document.getElementById('instruction-text')
+        };
+
+        // --- Input Logic ---
+        const handlePointerDown = (e) => {
+            if (!e.target.closest('button')) e.preventDefault();
+            if (!state.isPlaying || state.isHolding) return;
+            
+            state.isHolding = true;
+            els.hint.style.opacity = '0.2';
+            
+            Sound.init();
+            Sound.startFilling();
+            if (navigator.vibrate) navigator.vibrate(10);
+        };
+
+        const handlePointerUp = (e) => {
+            if (!state.isPlaying || !state.isHolding) return;
+            state.isHolding = false;
+            Sound.stopFilling();
+            evaluateRound();
+        };
+
+        window.addEventListener('pointerdown', handlePointerDown, { passive: false });
+        window.addEventListener('pointerup', handlePointerUp);
+        window.addEventListener('pointercancel', handlePointerUp);
+        window.addEventListener('contextmenu', e => e.preventDefault());
+
+        // --- Game Logic ---
+        function startGame() {
+            state.streak = 0;
+            updateRank();
+            startRound();
+        }
+
+        function startRound() {
+            state.isPlaying = true;
+            state.isHolding = false;
+            state.currentFill = 0;
+            state.targetPercent = Math.floor(Math.random() * 85) + 10; 
+            state.lastFrameTime = performance.now();
+            
+            els.target.innerText = state.targetPercent;
+            els.hint.style.opacity = '1';
+            els.hint.innerText = "Tap & Hold";
+            
+            updateVisuals(0);
+            
+            els.modals.start.classList.remove('active');
+            els.modals.result.classList.remove('active');
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop(timestamp) {
+            if (!state.isPlaying) return;
+            const dt = (timestamp - state.lastFrameTime) / 1000;
+            state.lastFrameTime = timestamp;
+
+            if (state.isHolding) {
+                const dynamicSpeed = CONFIG.baseSpeed + (state.currentFill * 0.5);
+                state.currentFill += dynamicSpeed * dt;
+                
+                if (state.currentFill >= 100) {
+                    state.currentFill = 100;
+                    handlePointerUp(); 
+                }
+
+                updateVisuals(state.currentFill);
+                Sound.updatePitch(state.currentFill);
+            } else {
+                state.lastFrameTime = timestamp; 
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateVisuals(percent) {
+            // SVG is rotated -90deg via CSS, so we just calculate offset normally
+            const offset = CONFIG.circumference - ((percent / 100) * CONFIG.circumference);
+            els.circle.style.strokeDashoffset = offset;
+            
+            const intensity = 0.5 + (percent/200);
+            els.circle.style.filter = `drop-shadow(0 0 ${8 * intensity}px var(--primary))`;
+        }
+
+        function getComment(category) {
+            const pool = COMMENTS[category];
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function evaluateRound() {
+            state.isPlaying = false;
+            
+            const actual = state.currentFill;
+            const error = Math.abs(state.targetPercent - actual);
+            const roundedError = parseFloat(error.toFixed(1));
+            
+            let message = "";
+            let isPerfect = false;
+
+            // Thresholds:
+            // 0 - 0.8:  Perfect (God tier praise)
+            // 0.8 - 2.5: Great (High praise)
+            // 2.5 - 6.0: Good (Encouraging, no roasting)
+            // 6.0 - 12.0: Okay (Mild roasting)
+            // > 12.0:    Bad (Savage roasting)
+
+            if (roundedError <= 0.8) {
+                message = getComment('perfect');
+                isPerfect = true;
+                state.streak += 5;
+                createParticles();
+            } else if (roundedError <= 2.5) {
+                message = getComment('great');
+                isPerfect = true;
+                state.streak += 2;
+                createParticles();
+            } else if (roundedError <= 6.0) {
+                message = getComment('good');
+                state.streak += 1;
+            } else if (roundedError <= 12.0) {
+                message = getComment('okay');
+                // Streak maintained
+            } else {
+                message = getComment('bad');
+                state.streak = 0;
+            }
+
+            updateRank();
+            Sound.playResult(isPerfect);
+            
+            document.getElementById('res-target').innerText = state.targetPercent + "%";
+            document.getElementById('res-actual').innerText = actual.toFixed(1) + "%";
+            const errEl = document.getElementById('res-error');
+            errEl.innerText = roundedError + "%";
+            
+            // Color coding
+            if (isPerfect) {
+                errEl.style.color = 'var(--success)';
+            } else if (roundedError <= 6.0) {
+                errEl.style.color = 'white';
+            } else if (roundedError <= 12.0) {
+                errEl.style.color = '#fbbf24'; // Amber/Yellow for "Okay"
+            } else {
+                errEl.style.color = 'var(--danger)'; // Red for "Bad"
+            }
+
+            document.getElementById('res-comment').innerText = message;
+            
+            setTimeout(() => els.modals.result.classList.add('active'), 200);
+        }
+
+        function updateRank() {
+            els.streak.innerText = state.streak;
+            let rank = "Rookie";
+            let color = "text-gray-400";
+            
+            if (state.streak > 10) { rank = "Sniper"; color = "text-green-400"; }
+            if (state.streak > 25) { rank = "Elite"; color = "text-cyan-400"; }
+            if (state.streak > 50) { rank = "LEGEND"; color = "text-yellow-400"; }
+
+            els.rank.innerText = rank;
+            els.rank.className = `text-xl font-bold ${color}`;
+        }
+
+        // --- Buttons ---
+        document.getElementById('btn-start').addEventListener('click', (e) => {
+            e.stopPropagation();
+            Sound.init();
+            startGame();
+        });
+
+        document.getElementById('btn-next').addEventListener('click', (e) => {
+            e.stopPropagation();
+            startRound();
+        });
+
+        // --- Particle System ---
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 5 + 2;
+                this.speedX = Math.random() * 6 - 3;
+                this.speedY = Math.random() * 6 - 3;
+                this.life = 100;
+                this.color = `hsl(${Math.random() * 60 + 160}, 100%, 50%)`;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= 2;
+                this.size *= 0.95;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / 100;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function createParticles() {
+            const rect = els.circle.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            
+            for(let i=0; i<40; i++) particles.push(new Particle(x, y));
+            animateParticles();
+        }
+
+        function animateParticles() {
+            if(particles.length === 0) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+    </script>
+</body>
+</html>

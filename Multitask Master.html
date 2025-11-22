@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Multitask Master 2025</title>
+    <!-- Tailwind CSS for Modern Layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #00ff41;
+            --neon-yellow: #ffe600;
+            --bg-dark: #05050a;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            touch-action: none; /* Prevent scrolling on mobile */
+            user-select: none;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Glassmorphism Panels */
+        .game-panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            transition: all 0.1s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Active State / Tap Effect */
+        .game-panel:active, .game-panel.active-key {
+            background: rgba(255,255,255,0.15);
+            box-shadow: inset 0 0 20px rgba(255,255,255,0.1);
+        }
+
+        /* Specific Quadrant Glows */
+        .q1 { border-top: 2px solid var(--neon-blue); }
+        .q2 { border-top: 2px solid var(--neon-pink); }
+        .q3 { border-bottom: 2px solid var(--neon-green); }
+        .q4 { border-bottom: 2px solid var(--neon-yellow); }
+
+        /* Animations */
+        @keyframes pulse-red {
+            0% { box-shadow: inset 0 0 0 rgba(255, 0, 0, 0); }
+            50% { box-shadow: inset 0 0 30px rgba(255, 0, 0, 0.5); }
+            100% { box-shadow: inset 0 0 0 rgba(255, 0, 0, 0); }
+        }
+        .danger-pulse { animation: pulse-red 0.5s infinite; }
+
+        /* UI Elements */
+        .overlay {
+            background: rgba(5, 5, 10, 0.9);
+            backdrop-filter: blur(20px);
+        }
+        
+        .btn-start {
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 10px var(--neon-blue);
+            transition: 0.3s;
+        }
+        .btn-start:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        /* Canvas for Ball */
+        canvas { display: block; width: 100%; height: 100%; }
+
+        /* Keys Hint */
+        .key-hint {
+            position: absolute;
+            padding: 4px 8px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: 'Orbitron', sans-serif;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="w-full h-screen flex flex-col">
+
+    <!-- Top HUD -->
+    <header class="h-14 w-full flex items-center justify-between px-4 border-b border-white/10 bg-black/40 z-10">
+        <div class="flex items-center gap-2">
+            <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+            <span class="font-cyber text-sm tracking-wider text-gray-300">MULTITASK MASTER</span>
+        </div>
+        <div class="font-cyber text-2xl text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.5)]">
+            SCORE: <span id="scoreDisplay">0</span>
+        </div>
+        <button id="fsBtn" class="text-xs border border-white/20 px-2 py-1 rounded hover:bg-white/10">⛶ FULL</button>
+    </header>
+
+    <!-- Main Game Grid -->
+    <main class="flex-1 grid grid-cols-2 grid-rows-2 gap-2 p-2 relative z-0">
+        
+        <!-- Q1: Gravity Ball -->
+        <div id="game1" class="game-panel q1 rounded-tl-2xl relative cursor-pointer">
+            <div class="absolute top-2 left-2 text-cyan-300 text-xs font-bold tracking-widest">GRAVITY</div>
+            <div class="key-hint bottom-2 left-2 hidden md:block">Q</div>
+            <canvas id="canvasBall"></canvas>
+        </div>
+
+        <!-- Q2: Even Numbers -->
+        <div id="game2" class="game-panel q2 rounded-tr-2xl relative flex flex-col items-center justify-center cursor-pointer">
+            <div class="absolute top-2 right-2 text-fuchsia-300 text-xs font-bold tracking-widest">EVENS</div>
+            <div class="key-hint bottom-2 right-2 hidden md:block">P</div>
+            <div id="numDisplay" class="font-cyber text-6xl md:text-7xl font-bold text-white transition-transform duration-100">0</div>
+            <div class="w-2/3 h-1 bg-white/10 mt-4 rounded-full overflow-hidden">
+                <div id="numTimerBar" class="h-full bg-fuchsia-500 w-full"></div>
+            </div>
+            <p class="text-[10px] text-gray-400 mt-1 uppercase tracking-wider">Tap if Even</p>
+        </div>
+
+        <!-- Q3: Color Reactor -->
+        <div id="game3" class="game-panel q3 rounded-bl-2xl relative flex flex-col items-center justify-center cursor-pointer transition-colors duration-200">
+            <div class="absolute bottom-2 left-2 text-green-300 text-xs font-bold tracking-widest">REFLEX</div>
+            <div class="key-hint top-2 left-2 hidden md:block">Z</div>
+            <div id="colorIndicator" class="w-16 h-16 rounded-full border-4 border-white/20 shadow-lg transition-all duration-200 scale-100"></div>
+            <p class="text-[10px] text-gray-400 mt-4 uppercase tracking-wider">Tap when RED</p>
+        </div>
+
+        <!-- Q4: Charge Bar -->
+        <div id="game4" class="game-panel q4 rounded-br-2xl relative flex flex-col items-center justify-center cursor-pointer">
+            <div class="absolute bottom-2 right-2 text-yellow-300 text-xs font-bold tracking-widest">ENERGY</div>
+            <div class="key-hint top-2 right-2 hidden md:block">M</div>
+            <div class="relative w-8 h-32 border-2 border-white/20 rounded-lg p-1">
+                <div class="w-full h-full flex items-end rounded overflow-hidden bg-white/5">
+                    <div id="batteryFill" class="w-full bg-yellow-400 shadow-[0_0_15px_#ffe600] transition-all duration-75" style="height: 100%"></div>
+                </div>
+                <!-- Lightning Icon -->
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-black mix-blend-overlay opacity-50">
+                    ⚡
+                </div>
+            </div>
+            <p class="text-[10px] text-gray-400 mt-2 uppercase tracking-wider">Tap to Charge</p>
+        </div>
+
+    </main>
+
+    <!-- Overlays -->
+    <div id="startScreen" class="overlay absolute inset-0 z-50 flex flex-col items-center justify-center text-center p-6">
+        <h1 class="font-cyber text-4xl md:text-6xl font-black mb-2 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500 filter drop-shadow-lg">MULTITASK<br>MASTER</h1>
+        <p class="text-gray-300 mb-8 max-w-md text-sm md:text-base">Split your attention. Control 4 systems simultaneously. Don't let any of them fail.</p>
+        
+        <div class="grid grid-cols-2 gap-4 text-left text-xs md:text-sm mb-8 bg-white/5 p-4 rounded-lg border border-white/10">
+            <div class="text-cyan-300">Q / Tap: <span class="text-white">Jump (Don't touch red floor)</span></div>
+            <div class="text-fuchsia-300">P / Tap: <span class="text-white">Tap ONLY even numbers</span></div>
+            <div class="text-green-300">Z / Tap: <span class="text-white">Tap ONLY when Red</span></div>
+            <div class="text-yellow-300">M / Tap: <span class="text-white">Mash to keep charge up</span></div>
+        </div>
+
+        <button onclick="game.start()" class="btn-start px-10 py-4 rounded text-xl font-bold cursor-pointer">INITIATE SYSTEM</button>
+    </div>
+
+    <div id="gameOverScreen" class="overlay absolute inset-0 z-50 hidden flex flex-col items-center justify-center text-center p-6">
+        <h2 class="font-cyber text-5xl text-red-500 font-bold mb-2 drop-shadow-[0_0_15px_rgba(255,0,0,0.8)]">SYSTEM FAILURE</h2>
+        <p id="deathReason" class="text-white text-lg mb-6 font-mono text-red-200">Reason: Unknown</p>
+        <div class="text-4xl mb-2 font-bold">Score: <span id="finalScore">0</span></div>
+        <!-- Added High Score Display -->
+        <div class="text-sm md:text-lg mb-8 text-yellow-400 font-cyber tracking-widest uppercase border border-yellow-400/30 p-2 rounded bg-yellow-400/5">
+            Best Score: <span id="bestScoreDisplay" class="font-bold text-white">0</span>
+        </div>
+        <button onclick="game.reset()" class="btn-start px-8 py-3 rounded text-lg font-bold cursor-pointer">REBOOT SYSTEM</button>
+    </div>
+
+    <script>
+        /**
+         * AUDIO SYSTEM (Synthesized - No external files)
+         */
+        const AudioSys = {
+            ctx: null,
+            init: function() {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+            },
+            playTone: function(freq, type, duration, vol = 0.1) {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            },
+            playJump: function() { this.playTone(300, 'sine', 0.1, 0.15); },
+            playPing: function() { this.playTone(800, 'sine', 0.1, 0.1); },
+            playCharge: function() { this.playTone(150, 'sawtooth', 0.1, 0.05); },
+            playError: function() { 
+                this.playTone(100, 'sawtooth', 0.3, 0.2); 
+                this.playTone(80, 'sawtooth', 0.3, 0.2); 
+            },
+            playPoint: function() { this.playTone(1200, 'sine', 0.1, 0.05); }
+        };
+
+        /**
+         * GAME LOGIC
+         */
+        const game = {
+            active: false,
+            score: 0,
+            difficulty: 1,
+            frameId: null,
+            highScore: 0, // Added high score tracker
+            
+            // Initialize
+            init: function() {
+                // Load High Score from Local Storage
+                const savedScore = localStorage.getItem('multitask_highscore');
+                if (savedScore) {
+                    this.highScore = parseInt(savedScore);
+                }
+
+                // Setup UI Listeners
+                document.getElementById('fsBtn').onclick = () => {
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen();
+                    } else {
+                        document.exitFullscreen();
+                    }
+                };
+
+                // Input Handling (Keyboard)
+                window.addEventListener('keydown', (e) => {
+                    if (!this.active) return;
+                    const k = e.key.toLowerCase();
+                    if (k === 'q') ballGame.jump();
+                    if (k === 'p') numGame.check(true);
+                    if (k === 'z') colorGame.check();
+                    if (k === 'm') batteryGame.charge();
+                });
+
+                // Input Handling (Touch/Click)
+                document.getElementById('game1').addEventListener('pointerdown', (e) => { e.preventDefault(); ballGame.jump(); visualTap('game1'); });
+                document.getElementById('game2').addEventListener('pointerdown', (e) => { e.preventDefault(); numGame.check(true); visualTap('game2'); });
+                document.getElementById('game3').addEventListener('pointerdown', (e) => { e.preventDefault(); colorGame.check(); visualTap('game3'); });
+                document.getElementById('game4').addEventListener('pointerdown', (e) => { e.preventDefault(); batteryGame.charge(); visualTap('game4'); });
+            },
+
+            start: function() {
+                AudioSys.init();
+                this.active = true;
+                this.score = 0;
+                this.difficulty = 1;
+                document.getElementById('scoreDisplay').innerText = '0';
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('gameOverScreen').classList.add('hidden');
+
+                // Init Mini-games
+                ballGame.init();
+                numGame.init();
+                colorGame.init();
+                batteryGame.init();
+
+                this.loop();
+            },
+
+            reset: function() {
+                this.active = false;
+                cancelAnimationFrame(this.frameId);
+                document.getElementById('gameOverScreen').classList.add('hidden');
+                document.getElementById('startScreen').classList.remove('hidden');
+            },
+
+            gameOver: function(reason) {
+                if (!this.active) return;
+                this.active = false;
+                cancelAnimationFrame(this.frameId);
+                AudioSys.playError();
+                
+                const finalScoreVal = Math.floor(this.score);
+                
+                // Check for new High Score
+                if (finalScoreVal > this.highScore) {
+                    this.highScore = finalScoreVal;
+                    localStorage.setItem('multitask_highscore', this.highScore);
+                }
+
+                document.getElementById('deathReason').innerText = reason;
+                document.getElementById('finalScore').innerText = finalScoreVal;
+                document.getElementById('bestScoreDisplay').innerText = this.highScore; // Update UI
+                
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+            },
+
+            loop: function(timestamp) {
+                if (!this.active) return;
+
+                // Difficulty Scaling
+                this.score += 0.05; // Passive score
+                this.difficulty = 1 + (this.score / 1000); // Slower difficulty ramp (was 500)
+                document.getElementById('scoreDisplay').innerText = Math.floor(this.score);
+
+                // Update Subgames
+                ballGame.update();
+                numGame.update(timestamp);
+                colorGame.update(timestamp);
+                batteryGame.update();
+
+                this.frameId = requestAnimationFrame((t) => this.loop(t));
+            }
+        };
+
+        // --- Q1: Gravity Ball ---
+        const ballGame = {
+            canvas: document.getElementById('canvasBall'),
+            ctx: null,
+            y: 50,
+            dy: 0,
+            radius: 10,
+            gravity: 0.15, // Reduced gravity for easier control
+            jumpForce: -4.5, // Adjusted jump force
+            
+            init: function() {
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                this.y = this.canvas.height / 2;
+                this.dy = 0;
+                window.addEventListener('resize', () => this.resize());
+            },
+            
+            resize: function() {
+                this.canvas.width = this.canvas.parentElement.offsetWidth;
+                this.canvas.height = this.canvas.parentElement.offsetHeight;
+            },
+
+            jump: function() {
+                if (!game.active) return;
+                this.dy = this.jumpForce;
+                AudioSys.playJump();
+            },
+
+            update: function() {
+                this.dy += this.gravity * game.difficulty;
+                this.y += this.dy;
+
+                // Hit Floor
+                if (this.y + this.radius > this.canvas.height) {
+                    game.gameOver("Gravity Failure: Ball hit the floor.");
+                }
+                // Hit Ceiling
+                if (this.y - this.radius < 0) {
+                    this.y = this.radius;
+                    this.dy = 0;
+                }
+
+                // Draw
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw Danger Zone
+                this.ctx.fillStyle = 'rgba(255, 0, 0, 0.2)';
+                this.ctx.fillRect(0, this.canvas.height - 10, this.canvas.width, 10);
+
+                // Draw Ball
+                this.ctx.beginPath();
+                this.ctx.arc(this.canvas.width/2, this.y, this.radius, 0, Math.PI*2);
+                this.ctx.fillStyle = '#00f3ff';
+                this.ctx.shadowBlur = 15;
+                this.ctx.shadowColor = '#00f3ff';
+                this.ctx.fill();
+                this.ctx.closePath();
+                this.ctx.shadowBlur = 0;
+            }
+        };
+
+        // --- Q2: Even Numbers ---
+        const numGame = {
+            el: document.getElementById('numDisplay'),
+            bar: document.getElementById('numTimerBar'),
+            currentNum: 0,
+            timer: 100,
+            state: 'waiting', // waiting, active
+            
+            init: function() {
+                this.spawn();
+            },
+
+            spawn: function() {
+                this.currentNum = Math.floor(Math.random() * 99) + 1;
+                this.el.innerText = this.currentNum;
+                this.el.style.transform = "scale(1.2)";
+                setTimeout(() => this.el.style.transform = "scale(1)", 100);
+                
+                this.timer = 100;
+                this.state = 'active';
+            },
+
+            check: function(clicked) {
+                if (!game.active) return;
+                const isEven = this.currentNum % 2 === 0;
+
+                if (clicked) {
+                    if (isEven) {
+                        AudioSys.playPoint();
+                        game.score += 10;
+                        this.spawn();
+                    } else {
+                        game.gameOver("Logic Error: You clicked an ODD number.");
+                    }
+                }
+            },
+
+            update: function() {
+                if (this.state !== 'active') return;
+                
+                // Drain speed based on difficulty
+                this.timer -= 0.25 * game.difficulty; // Slower timer drain
+                this.bar.style.width = this.timer + '%';
+
+                if (this.timer <= 0) {
+                    if (this.currentNum % 2 === 0) {
+                        game.gameOver("Time Out: Missed an EVEN number.");
+                    } else {
+                        // If it was odd and time ran out, that's good! Spawn new.
+                        AudioSys.playPing();
+                        this.spawn();
+                    }
+                }
+            }
+        };
+
+        // --- Q3: Color Reflex ---
+        const colorGame = {
+            indicator: document.getElementById('colorIndicator'),
+            panel: document.getElementById('game3'),
+            colors: ['#444', '#00ff41', '#ff00ff', '#ffe600'], // Normal colors
+            targetColor: '#ff0000', // The trigger color
+            currentColor: '',
+            timer: 0,
+            nextChange: 0,
+            isRed: false,
+            reactionTimer: 100,
+            
+            init: function() {
+                this.setSafeColor();
+                this.nextChange = performance.now() + 2000;
+            },
+
+            setSafeColor: function() {
+                this.isRed = false;
+                const c = this.colors[Math.floor(Math.random() * this.colors.length)];
+                this.currentColor = c;
+                this.indicator.style.backgroundColor = c;
+                this.indicator.style.boxShadow = `0 0 10px ${c}`;
+                this.panel.classList.remove('danger-pulse');
+            },
+
+            setRed: function() {
+                this.isRed = true;
+                this.currentColor = this.targetColor;
+                this.indicator.style.backgroundColor = '#ff0000';
+                this.indicator.style.boxShadow = `0 0 30px #ff0000`;
+                this.reactionTimer = 100; // Reset reaction bar (internal logic)
+                this.panel.classList.add('danger-pulse');
+            },
+
+            check: function() {
+                if (!game.active) return;
+                if (this.isRed) {
+                    AudioSys.playPoint();
+                    game.score += 20;
+                    this.setSafeColor();
+                    this.nextChange = performance.now() + (Math.random() * 2000 + 1000) / game.difficulty;
+                } else {
+                    game.gameOver("Reflex Error: Clicked on wrong color.");
+                }
+            },
+
+            update: function(timestamp) {
+                if (this.isRed) {
+                    // Decrease reaction time allowed
+                    this.reactionTimer -= 0.8 * game.difficulty; // More time to react
+                    if (this.reactionTimer <= 0) {
+                        game.gameOver("Reflex Error: Too slow on RED.");
+                    }
+                } else {
+                    if (timestamp > this.nextChange) {
+                        // 30% chance to turn red, otherwise different safe color
+                        if (Math.random() > 0.7) {
+                            this.setRed();
+                        } else {
+                            this.setSafeColor();
+                            this.nextChange = timestamp + (Math.random() * 1000 + 500) / game.difficulty;
+                        }
+                    }
+                }
+            }
+        };
+
+        // --- Q4: Battery Charge ---
+        const batteryGame = {
+            fill: document.getElementById('batteryFill'),
+            chargeLevel: 100,
+            
+            init: function() {
+                this.chargeLevel = 100;
+            },
+
+            charge: function() {
+                if (!game.active) return;
+                this.chargeLevel += 18; // Charge more per click
+                if (this.chargeLevel > 100) this.chargeLevel = 100;
+                this.updateVisuals();
+                AudioSys.playCharge();
+            },
+
+            update: function() {
+                // Drain
+                this.chargeLevel -= 0.15 * game.difficulty; // Slower battery drain
+                
+                if (this.chargeLevel <= 0) {
+                    game.gameOver("Power Failure: Battery depleted.");
+                }
+                this.updateVisuals();
+            },
+
+            updateVisuals: function() {
+                this.fill.style.height = this.chargeLevel + '%';
+                
+                // Change color based on level
+                if (this.chargeLevel < 30) {
+                    this.fill.className = 'w-full shadow-[0_0_15px_#ff0000] transition-all duration-75 bg-red-500';
+                } else {
+                    this.fill.className = 'w-full shadow-[0_0_15px_#ffe600] transition-all duration-75 bg-yellow-400';
+                }
+            }
+        };
+
+        // Visual Tap Feedback helper
+        function visualTap(id) {
+            const el = document.getElementById(id);
+            el.classList.add('active-key');
+            setTimeout(() => el.classList.remove('active-key'), 100);
+        }
+
+        // Boot
+        game.init();
+
+    </script>
+</body>
+</html>

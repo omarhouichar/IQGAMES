@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Code Breaker: Defusal Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #0f0;
+            --neon-red: #f00;
+            --neon-yellow: #ffd700;
+            --neon-cyan: #0ff;
+            --bg-dark: #050505;
+            --panel-bg: rgba(20, 20, 25, 0.9);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--neon-green);
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* CRT Scanline Effect */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green);
+        }
+        
+        .glow-red {
+            color: var(--neon-red);
+            text-shadow: 0 0 5px var(--neon-red), 0 0 15px var(--neon-red);
+        }
+
+        .glow-yellow {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 5px var(--neon-yellow);
+        }
+
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 0, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.1);
+            border-radius: 8px;
+        }
+
+        /* Keypad Buttons */
+        .key-btn {
+            background: rgba(0, 20, 0, 0.6);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.1s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .key-btn:active {
+            background: var(--neon-green);
+            color: #000;
+            box-shadow: 0 0 15px var(--neon-green);
+            transform: scale(0.95);
+        }
+
+        .key-btn-action {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+        .key-btn-action:active {
+            background: var(--neon-cyan);
+        }
+
+        /* Scrollbar custom */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-green);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shake-hard {
+            animation: shake 0.5s;
+            animation-iteration-count: infinite;
+        }
+
+        .shake-once {
+            animation: shake 0.3s;
+        }
+
+        .pulse-red {
+            animation: pulseRed 1s infinite;
+        }
+
+        @keyframes pulseRed {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+        }
+
+        /* Matrix Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Matrix Background -->
+    <canvas id="bg-canvas"></canvas>
+    
+    <!-- CRT Overlay -->
+    <div class="crt w-full h-full fixed inset-0 pointer-events-none z-50"></div>
+
+    <!-- Main Container -->
+    <!-- Added pb-24 for mobile clearance, reduced top padding -->
+    <div id="game-container" class="relative z-10 w-full max-w-md h-full flex flex-col p-4 pb-24 md:pb-4">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="absolute inset-0 flex flex-col justify-center items-center glass-panel z-20 bg-black/90 m-2">
+            <h1 class="text-4xl md:text-5xl font-bold mb-2 font-[Orbitron] glow-text text-center text-[#0f0]">CODE BREAKER</h1>
+            <p class="text-xs text-center mb-8 text-gray-400 tracking-widest">SYSTEM SECURITY LEVEL: MAX</p>
+            
+            <div class="space-y-6 w-3/4 text-center">
+                <div class="text-left text-sm bg-black/50 p-4 border border-green-900 rounded">
+                    <p class="mb-2 text-white">> MISSION BRIEF:</p>
+                    <p class="text-gray-300 mb-1">• Defuse the digital bomb.</p>
+                    <p class="text-gray-300 mb-1">• Enter 4 digits.</p>
+                    <p class="text-green-400 mb-1">• Green = Correct Number & Place</p>
+                    <p class="text-yellow-400">• Yellow = Correct Number, Wrong Place</p>
+                </div>
+
+                <button onclick="startGame()" class="w-full py-4 bg-green-900/40 border border-green-500 hover:bg-green-500 hover:text-black text-green-400 font-bold tracking-widest transition-all duration-300 uppercase">
+                    Initialize Protocol
+                </button>
+            </div>
+            <p class="absolute bottom-4 text-[10px] text-gray-600">v2025.1.1 // SECURE CONNECTION</p>
+        </div>
+
+        <!-- End Screen (Win/Lose) -->
+        <div id="end-screen" class="hidden absolute inset-0 flex flex-col justify-center items-center glass-panel z-30 bg-black/95 m-2">
+            <h1 id="end-title" class="text-5xl font-bold mb-4 font-[Orbitron] text-center"></h1>
+            <div id="end-stats" class="text-center mb-8 font-mono text-lg"></div>
+            <div class="text-center mb-6">
+                <p class="text-sm text-gray-400">THE CODE WAS:</p>
+                <p id="reveal-code" class="text-4xl font-bold tracking-[1em] mt-2"></p>
+            </div>
+            <button onclick="resetGame()" class="px-8 py-3 border border-white hover:bg-white hover:text-black text-white transition-all uppercase tracking-wider">
+                Reboot System
+            </button>
+        </div>
+
+        <!-- Game HUD -->
+        <!-- Reduced margin from mb-4 to mb-2 -->
+        <div class="flex justify-between items-end mb-2 pt-2">
+            <div class="glass-panel p-2 px-4">
+                <div class="text-[10px] text-gray-400">TIME REMAINING</div>
+                <div id="timer-display" class="text-2xl font-bold font-[Orbitron]">03:00</div>
+            </div>
+            <div class="glass-panel p-2 px-4 text-right">
+                <div class="text-[10px] text-gray-400">ATTEMPTS</div>
+                <div id="attempts-display" class="text-2xl font-bold text-cyan-400">10</div>
+            </div>
+        </div>
+
+        <!-- History Feed -->
+        <!-- Reduced margin from mb-4 to mb-2 -->
+        <div id="history-container" class="flex-1 glass-panel mb-2 overflow-y-auto p-2 flex flex-col-reverse gap-2 relative">
+            <!-- Guesses will appear here -->
+            <div class="text-center text-gray-600 text-xs mt-auto py-4 opacity-50">AWAITING INPUT STREAM...</div>
+        </div>
+
+        <!-- Input Display -->
+        <!-- Reduced margin from mb-4 to mb-2 -->
+        <div class="glass-panel p-3 mb-2 flex justify-center items-center h-16 border-cyan-900/50">
+            <div id="current-input" class="text-4xl tracking-[0.5em] font-[Orbitron] h-full flex items-center text-cyan-300 drop-shadow-lg">
+                <!-- 4 placeholders -->
+                <span class="text-gray-800">_</span><span class="text-gray-800">_</span><span class="text-gray-800">_</span><span class="text-gray-800">_</span>
+            </div>
+        </div>
+
+        <!-- Keypad -->
+        <!-- Removed h-1/3, added shrink-0, and specific height to buttons for better safe area handling -->
+        <div class="grid grid-cols-3 gap-2 shrink-0 pb-2">
+            <button onclick="inputDigit(1)" class="key-btn rounded text-xl font-bold h-14">1</button>
+            <button onclick="inputDigit(2)" class="key-btn rounded text-xl font-bold h-14">2</button>
+            <button onclick="inputDigit(3)" class="key-btn rounded text-xl font-bold h-14">3</button>
+            <button onclick="inputDigit(4)" class="key-btn rounded text-xl font-bold h-14">4</button>
+            <button onclick="inputDigit(5)" class="key-btn rounded text-xl font-bold h-14">5</button>
+            <button onclick="inputDigit(6)" class="key-btn rounded text-xl font-bold h-14">6</button>
+            <button onclick="inputDigit(7)" class="key-btn rounded text-xl font-bold h-14">7</button>
+            <button onclick="inputDigit(8)" class="key-btn rounded text-xl font-bold h-14">8</button>
+            <button onclick="inputDigit(9)" class="key-btn rounded text-xl font-bold h-14">9</button>
+            <button onclick="handleBackspace()" class="key-btn key-btn-action rounded text-lg font-bold bg-red-900/20 border-red-500/50 text-red-400 h-14">DEL</button>
+            <button onclick="inputDigit(0)" class="key-btn rounded text-xl font-bold h-14">0</button>
+            <button onclick="submitGuess()" class="key-btn key-btn-action rounded text-lg font-bold bg-cyan-900/20 border-cyan-500/50 h-14">ENTER</button>
+        </div>
+
+    </div>
+
+<script>
+    /**
+     * CODE BREAKER 2025
+     * Single File Implementation
+     */
+
+    // --- Game State ---
+    const CODE_LENGTH = 4;
+    const MAX_ATTEMPTS = 10;
+    const TIME_LIMIT = 120; // Seconds
+
+    let secretCode = [];
+    let currentInput = "";
+    let attemptsLeft = MAX_ATTEMPTS;
+    let timeLeft = TIME_LIMIT;
+    let timerInterval;
+    let gameActive = false;
+    
+    // --- Audio System (Web Audio API) ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    const playTone = (freq, type, duration) => {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    };
+
+    const sounds = {
+        click: () => playTone(1200, 'sine', 0.05),
+        delete: () => playTone(300, 'square', 0.1),
+        enter: () => playTone(800, 'triangle', 0.1),
+        error: () => {
+            playTone(150, 'sawtooth', 0.3);
+            playTone(100, 'sawtooth', 0.3);
+        },
+        success: () => {
+            playTone(600, 'sine', 0.1);
+            setTimeout(() => playTone(800, 'sine', 0.1), 100);
+            setTimeout(() => playTone(1200, 'sine', 0.2), 200);
+        },
+        tick: () => playTone(2000, 'square', 0.02),
+        explode: () => {
+            // Simple noise simulation for explosion
+            const bufferSize = audioCtx.sampleRate * 2;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+            noise.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        }
+    };
+
+    // --- Matrix Background ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let columns;
+    const drops = [];
+
+    function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        columns = Math.floor(width / 20);
+        for(let i = 0; i < columns; i++) drops[i] = 1;
+    }
+
+    function drawMatrix() {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = '#0f0'; // Green text
+        ctx.font = '15px monospace';
+
+        for(let i = 0; i < drops.length; i++) {
+            const text = Math.floor(Math.random() * 10); // Random digit
+            ctx.fillText(text, i * 20, drops[i] * 20);
+            
+            if(drops[i] * 20 > height && Math.random() > 0.975)
+                drops[i] = 0;
+            drops[i]++;
+        }
+        requestAnimationFrame(drawMatrix);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    drawMatrix();
+
+    // --- Game Logic ---
+
+    function startGame() {
+        // Reset Variables
+        secretCode = [];
+        for (let i = 0; i < CODE_LENGTH; i++) {
+            secretCode.push(Math.floor(Math.random() * 10).toString());
+        }
+        // Debugging: console.log("Secret: ", secretCode.join('')); 
+
+        currentInput = "";
+        attemptsLeft = MAX_ATTEMPTS;
+        timeLeft = TIME_LIMIT;
+        gameActive = true;
+
+        // UI Reset
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('history-container').innerHTML = '<div class="text-center text-gray-600 text-xs mt-auto py-4 opacity-50">AWAITING INPUT STREAM...</div>';
+        document.getElementById('attempts-display').innerText = attemptsLeft;
+        
+        updateInputDisplay();
+        startTimer();
+        sounds.success(); // Startup sound
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        const timerEl = document.getElementById('timer-display');
+        timerEl.classList.remove('glow-red', 'pulse-red');
+
+        timerInterval = setInterval(() => {
+            if (!gameActive) return;
+            timeLeft--;
+            
+            // Format Time
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            timerEl.innerText = `${m}:${s}`;
+
+            // Low time warnings
+            if (timeLeft <= 30) {
+                timerEl.classList.add('glow-red');
+                if (timeLeft % 2 === 0) sounds.tick(); // Heartbeat sound
+            }
+            if (timeLeft <= 10) {
+                timerEl.classList.add('pulse-red');
+                sounds.tick(); // Faster heartbeat
+                document.body.classList.add('shake-once'); // Visual urgency
+                setTimeout(() => document.body.classList.remove('shake-once'), 300);
+            }
+
+            if (timeLeft <= 0) {
+                endGame(false, "TIME EXPIRED");
+            }
+        }, 1000);
+    }
+
+    function inputDigit(digit) {
+        if (!gameActive) return;
+        if (currentInput.length < CODE_LENGTH) {
+            currentInput += digit;
+            sounds.click();
+            updateInputDisplay();
+        }
+    }
+
+    function handleBackspace() {
+        if (!gameActive) return;
+        if (currentInput.length > 0) {
+            currentInput = currentInput.slice(0, -1);
+            sounds.delete();
+            updateInputDisplay();
+        }
+    }
+
+    function updateInputDisplay() {
+        const display = document.getElementById('current-input');
+        let html = '';
+        for (let i = 0; i < CODE_LENGTH; i++) {
+            if (i < currentInput.length) {
+                html += `<span class="text-cyan-300 mx-1">${currentInput[i]}</span>`;
+            } else {
+                html += `<span class="text-gray-700 mx-1">_</span>`;
+            }
+        }
+        display.innerHTML = html;
+    }
+
+    function submitGuess() {
+        if (!gameActive) return;
+        if (currentInput.length !== CODE_LENGTH) {
+            // Shake animation for invalid length
+            const display = document.getElementById('current-input');
+            display.classList.add('shake-once');
+            sounds.error();
+            setTimeout(() => display.classList.remove('shake-once'), 300);
+            return;
+        }
+
+        sounds.enter();
+        processGuess(currentInput);
+        currentInput = "";
+        updateInputDisplay();
+    }
+
+    function processGuess(guessStr) {
+        const guessArr = guessStr.split('');
+        let secretCopy = [...secretCode];
+        let guessCopy = [...guessArr];
+        
+        let green = 0;
+        let yellow = 0;
+
+        // 1. Check Greens (Exact Matches)
+        for (let i = 0; i < CODE_LENGTH; i++) {
+            if (guessCopy[i] === secretCopy[i]) {
+                green++;
+                secretCopy[i] = null; // Mark as handled
+                guessCopy[i] = null;  // Mark as handled
+            }
+        }
+
+        // 2. Check Yellows (Right Number, Wrong Place)
+        for (let i = 0; i < CODE_LENGTH; i++) {
+            if (guessCopy[i] !== null) {
+                const foundIndex = secretCopy.indexOf(guessCopy[i]);
+                if (foundIndex !== -1) {
+                    yellow++;
+                    secretCopy[foundIndex] = null; // Mark as handled
+                }
+            }
+        }
+
+        addToHistory(guessStr, green, yellow);
+        
+        if (green === CODE_LENGTH) {
+            endGame(true);
+        } else {
+            attemptsLeft--;
+            document.getElementById('attempts-display').innerText = attemptsLeft;
+            
+            // Visual warning for low attempts
+            if(attemptsLeft < 3) document.getElementById('attempts-display').classList.add('glow-red');
+
+            if (attemptsLeft === 0) {
+                endGame(false, "SYSTEM LOCKDOWN");
+            }
+        }
+    }
+
+    function addToHistory(guess, green, yellow) {
+        const container = document.getElementById('history-container');
+        // Remove placeholder if first guess
+        if (attemptsLeft === MAX_ATTEMPTS) container.innerHTML = '';
+
+        const row = document.createElement('div');
+        row.className = "flex justify-between items-center bg-gray-900/50 p-2 border-b border-gray-800 animate-[fadeIn_0.3s_ease-in-out]";
+        
+        let lights = '';
+        // Green lights
+        for(let i=0; i<green; i++) lights += '<div class="w-3 h-3 rounded-full bg-green-500 shadow-[0_0_5px_#0f0] mx-1"></div>';
+        // Yellow lights
+        for(let i=0; i<yellow; i++) lights += '<div class="w-3 h-3 rounded-full bg-yellow-500 shadow-[0_0_5px_#ffd700] mx-1"></div>';
+        // Empty lights
+        for(let i=0; i<(CODE_LENGTH - green - yellow); i++) lights += '<div class="w-3 h-3 rounded-full bg-gray-800 mx-1"></div>';
+
+        row.innerHTML = `
+            <div class="font-[Orbitron] tracking-widest text-white text-lg">${guess}</div>
+            <div class="flex">${lights}</div>
+        `;
+        
+        container.prepend(row);
+    }
+
+    function endGame(won, message) {
+        gameActive = false;
+        clearInterval(timerInterval);
+        
+        const screen = document.getElementById('end-screen');
+        const title = document.getElementById('end-title');
+        const stats = document.getElementById('end-stats');
+        const reveal = document.getElementById('reveal-code');
+
+        screen.classList.remove('hidden');
+        reveal.innerText = secretCode.join('');
+
+        if (won) {
+            title.innerText = "BOMB DEFUSED";
+            title.className = "text-4xl md:text-5xl font-bold mb-4 font-[Orbitron] text-center glow-text text-[#0f0]";
+            stats.innerText = `Efficiency: ${Math.floor(((MAX_ATTEMPTS - attemptsLeft) / MAX_ATTEMPTS) * 100)}% used\nTime: ${Math.floor((TIME_LIMIT - timeLeft))}s`;
+            sounds.success();
+        } else {
+            title.innerText = message || "DETONATION";
+            title.className = "text-4xl md:text-5xl font-bold mb-4 font-[Orbitron] text-center glow-red";
+            stats.innerText = "The city is lost.";
+            stats.classList.add('text-red-400');
+            reveal.classList.add('glow-red');
+            document.body.classList.add('shake-hard');
+            sounds.explode();
+            setTimeout(() => document.body.classList.remove('shake-hard'), 800);
+        }
+    }
+
+    function resetGame() {
+        document.getElementById('attempts-display').classList.remove('glow-red');
+        startGame();
+    }
+    
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+        if (!gameActive) return;
+        if (e.key >= '0' && e.key <= '9') inputDigit(parseInt(e.key));
+        if (e.key === 'Enter') submitGuess();
+        if (e.key === 'Backspace') handleBackspace();
+    });
+
+</script>
+</body>
+</html>

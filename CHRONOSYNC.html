@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ChronoSync: Phantom Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- 1. CORE VARIABLES & RESET --- */
+        :root {
+            --bg-color: #050507;
+            --panel-color: #121215;
+            --primary: #00f2ff;   /* Cyan for Perfect */
+            --accent: #ff0055;    /* Pink for Fail/Action */
+            --text-main: #ffffff;
+            --text-muted: #7a7a8c;
+            
+            --font-ui: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- 2. BACKGROUND VISUALS --- */
+        .scanlines {
+            position: fixed; inset: 0; pointer-events: none; z-index: 2;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+            background-size: 100% 4px;
+        }
+        .glow-bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 255, 0.05), transparent 70%);
+        }
+
+        /* --- 3. UI LAYOUT --- */
+        #game-container {
+            position: relative; z-index: 10;
+            width: 100%; max-width: 480px; height: 100%;
+            display: flex; flex-direction: column;
+            padding: 20px;
+        }
+
+        /* Header Stats */
+        .dashboard-header {
+            display: flex; justify-content: space-between;
+            background: var(--panel-color);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-top: 10px;
+        }
+        .stat-box { display: flex; flex-direction: column; }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 1px; }
+        .stat-value { font-family: var(--font-mono); font-size: 1.1rem; color: var(--primary); font-weight: 700; }
+
+        /* Main Game Area */
+        .main-stage {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            position: relative;
+        }
+
+        .instruction-panel {
+            text-align: center; margin-bottom: 40px;
+            height: 60px; /* Fixed height to prevent jump */
+        }
+        .target-label { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+        .target-time { font-size: 2.5rem; font-weight: 800; color: var(--text-main); line-height: 1.1; }
+        .target-time span { color: var(--accent); }
+
+        /* --- 4. THE ORB (INTERACTIVE) --- */
+        .orb-wrapper {
+            width: 260px; height: 260px;
+            position: relative; cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .orb-wrapper:active { transform: scale(0.96); }
+
+        .orb-circle {
+            position: absolute; inset: 0; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #2a2a35, #15151a);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.8);
+            border: 2px solid rgba(255,255,255,0.05);
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        /* Progress SVG Ring */
+        .timer-ring {
+            position: absolute; top: -10px; left: -10px;
+            width: 280px; height: 280px; pointer-events: none;
+            transform: rotate(-90deg);
+        }
+        .timer-ring circle {
+            fill: none; stroke: var(--primary); stroke-width: 4;
+            stroke-dasharray: 816; stroke-dashoffset: 816; /* 2*PI*130 */
+            transition: stroke-dashoffset 0.1s linear;
+            stroke-linecap: round;
+        }
+
+        .timer-display {
+            font-family: var(--font-mono); font-size: 3.5rem; font-weight: 700;
+            z-index: 2; position: relative;
+        }
+        
+        .status-text {
+            font-size: 0.85rem; color: var(--accent);
+            letter-spacing: 3px; margin-top: 10px; font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        /* Visual States */
+        .orb-wrapper.active .orb-circle { border-color: var(--primary); }
+        .orb-wrapper.active .timer-display { color: var(--primary); text-shadow: 0 0 20px rgba(0, 242, 255, 0.5); }
+        
+        .glitch-text { animation: glitch 0.2s infinite; opacity: 0.8; }
+        .hidden-text { filter: blur(8px); opacity: 0.3; color: #333; }
+
+        @keyframes glitch {
+            0% { transform: translate(0,0); }
+            20% { transform: translate(-2px,2px); }
+            40% { transform: translate(2px,-2px); }
+            60% { transform: translate(-2px,0); }
+            80% { transform: translate(2px,0); }
+            100% { transform: translate(0,0); }
+        }
+
+        /* --- 5. MODALS & OVERLAYS --- */
+        .overlay {
+            position: absolute; inset: 0;
+            background: rgba(5, 5, 7, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 50; text-align: center;
+            transition: opacity 0.3s;
+        }
+        .overlay.hidden { opacity: 0; pointer-events: none; }
+
+        .modal-content {
+            background: var(--panel-color);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 30px; border-radius: 20px;
+            max-width: 320px; width: 90%;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        h1 { margin: 0 0 10px; font-weight: 800; letter-spacing: -1px; }
+        p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 25px; }
+
+        .btn {
+            background: var(--text-main); color: #000;
+            border: none; padding: 14px 32px;
+            font-size: 1rem; font-weight: 700;
+            border-radius: 50px; cursor: pointer;
+            font-family: var(--font-ui);
+            transition: transform 0.2s;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn.cyan { background: var(--primary); box-shadow: 0 0 20px rgba(0, 242, 255, 0.4); }
+
+        /* Result Specifics */
+        .grade-large { font-size: 5rem; font-weight: 800; line-height: 1; margin-bottom: 5px; }
+        .result-detail { font-family: var(--font-mono); color: var(--text-muted); margin-bottom: 20px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Effects Layers -->
+    <div class="glow-bg"></div>
+    <div class="scanlines"></div>
+
+    <div id="game-container">
+        <!-- Top Dashboard -->
+        <div class="dashboard-header">
+            <div class="stat-box">
+                <span class="stat-label">SYNC RATE</span>
+                <span class="stat-value" id="score-val">0%</span>
+            </div>
+            <div class="stat-box" style="align-items: flex-end;">
+                <span class="stat-label">STREAK</span>
+                <span class="stat-value" id="streak-val">0</span>
+            </div>
+        </div>
+
+        <!-- Main Stage -->
+        <div class="main-stage">
+            
+            <div class="instruction-panel">
+                <div class="target-label">TARGET TIME</div>
+                <div class="target-time" id="target-display">0.00<span>s</span></div>
+            </div>
+
+            <div class="orb-wrapper" id="orb">
+                <!-- Progress Ring SVG -->
+                <svg class="timer-ring">
+                    <circle cx="140" cy="140" r="130"></circle>
+                </svg>
+                
+                <div class="orb-circle">
+                    <div class="timer-display" id="timer">TAP</div>
+                    <div class="status-text" id="status">TO START</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- START SCREEN OVERLAY -->
+    <div class="overlay" id="start-screen">
+        <div class="modal-content">
+            <h1>CHRONO SYNC</h1>
+            <p>Stop the timer exactly at the target.<br>The timer will <strong>vanish</strong> halfway.</p>
+            <button class="btn cyan" id="btn-init">INITIALIZE</button>
+        </div>
+    </div>
+
+    <!-- RESULT OVERLAY -->
+    <div class="overlay hidden" id="result-screen">
+        <div class="modal-content">
+            <div class="target-label">PERFORMANCE</div>
+            <div class="grade-large" id="res-grade">A</div>
+            <div class="result-detail" id="res-diff">+0.04s</div>
+            <button class="btn" id="btn-next">NEXT WAVE</button>
+        </div>
+    </div>
+
+    <script>
+        /* --- GAME CONFIG --- */
+        const SETTINGS = {
+            minTime: 5,
+            maxTime: 9,
+            ghostAt: 0.5 // Timer hides at 50% progress
+        };
+
+        const GRADES = {
+            S: { threshold: 0.05, color: '#00f2ff' }, // Cyan
+            A: { threshold: 0.15, color: '#00ff9d' }, // Green
+            B: { threshold: 0.40, color: '#ffdd00' }, // Yellow
+            C: { threshold: 0.80, color: '#ff8800' }, // Orange
+            F: { threshold: 9999, color: '#ff0055' }  // Red
+        };
+
+        /* --- STATE MANAGEMENT --- */
+        let state = {
+            isRunning: false,
+            startTime: 0,
+            targetTime: 0,
+            animFrameId: null, // IMPORTANT: Track this to cancel correctly
+            stats: { played: 0, perfects: 0, streak: 0 }
+        };
+
+        /* --- DOM ELEMENTS --- */
+        const el = {
+            orb: document.getElementById('orb'),
+            timer: document.getElementById('timer'),
+            status: document.getElementById('status'),
+            targetDisplay: document.getElementById('target-display'),
+            ring: document.querySelector('.timer-ring circle'),
+            
+            // Overlays
+            startScreen: document.getElementById('start-screen'),
+            resultScreen: document.getElementById('result-screen'),
+            
+            // Result Data
+            resGrade: document.getElementById('res-grade'),
+            resDiff: document.getElementById('res-diff'),
+            
+            // Stats
+            scoreVal: document.getElementById('score-val'),
+            streakVal: document.getElementById('streak-val'),
+            
+            // Buttons
+            btnInit: document.getElementById('btn-init'),
+            btnNext: document.getElementById('btn-next')
+        };
+
+        /* --- AUDIO ENGINE --- */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, duration) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        /* --- CORE FUNCTIONS --- */
+
+        function setupRound() {
+            // Reset State
+            state.isRunning = false;
+            state.animFrameId = null;
+            
+            // Generate Random Target
+            state.targetTime = (Math.random() * (SETTINGS.maxTime - SETTINGS.minTime) + SETTINGS.minTime).toFixed(2);
+            
+            // Update UI
+            el.targetDisplay.innerHTML = `${state.targetTime}<span>s</span>`;
+            el.timer.textContent = "TAP";
+            el.timer.className = "timer-display"; // Reset classes
+            el.timer.style.color = "white";
+            el.status.textContent = "TO START";
+            el.orb.classList.remove('active');
+            
+            // Reset Ring
+            el.ring.style.strokeDashoffset = 816;
+            el.ring.style.stroke = "var(--primary)";
+
+            // Hide Overlays
+            el.startScreen.classList.add('hidden');
+            el.resultScreen.classList.add('hidden');
+        }
+
+        function startTimer() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            state.isRunning = true;
+            state.startTime = Date.now();
+            
+            el.orb.classList.add('active');
+            el.status.textContent = "SYNC...";
+            playTone(600, 'sine', 0.2);
+
+            loop();
+        }
+
+        function loop() {
+            if (!state.isRunning) return;
+
+            const now = Date.now();
+            const elapsed = (now - state.startTime) / 1000;
+            const progress = Math.min(elapsed / state.targetTime, 1.1);
+
+            // Update Ring
+            const circumference = 816;
+            const offset = circumference - (progress * circumference);
+            el.ring.style.strokeDashoffset = offset;
+
+            // Logic: Visible -> Glitch -> Hidden
+            const ghostPoint = SETTINGS.ghostAt;
+            
+            if (progress < ghostPoint) {
+                // Normal Phase
+                el.timer.textContent = elapsed.toFixed(2);
+                el.timer.className = "timer-display";
+            } 
+            else if (progress < ghostPoint + 0.15) {
+                // Glitch Phase
+                el.timer.textContent = elapsed.toFixed(2);
+                el.timer.className = "timer-display glitch-text";
+                // Randomly change color for effect
+                if(Math.random() > 0.7) el.timer.style.color = "var(--accent)";
+                else el.timer.style.color = "white";
+            } 
+            else {
+                // Hidden Phase
+                el.timer.textContent = "?.??";
+                el.timer.className = "timer-display hidden-text";
+                el.timer.style.color = "var(--text-muted)";
+            }
+
+            state.animFrameId = requestAnimationFrame(loop);
+        }
+
+        function stopTimer() {
+            state.isRunning = false;
+            cancelAnimationFrame(state.animFrameId);
+            state.animFrameId = null; // CRITICAL FIX: Reset ID so game knows it stopped
+
+            const stopTime = Date.now();
+            const actualTime = (stopTime - state.startTime) / 1000;
+            const diff = Math.abs(actualTime - state.targetTime);
+            const diffSigned = actualTime - state.targetTime;
+
+            calculateResult(diff, diffSigned, actualTime);
+        }
+
+        function calculateResult(diff, diffSigned, actualTime) {
+            // Determine Grade
+            let grade = 'F';
+            let gradeColor = GRADES.F.color;
+
+            if (diff <= GRADES.S.threshold) { grade = 'S'; gradeColor = GRADES.S.color; }
+            else if (diff <= GRADES.A.threshold) { grade = 'A'; gradeColor = GRADES.A.color; }
+            else if (diff <= GRADES.B.threshold) { grade = 'B'; gradeColor = GRADES.B.color; }
+            else if (diff <= GRADES.C.threshold) { grade = 'C'; gradeColor = GRADES.C.color; }
+
+            // Audio Feedback
+            if (grade === 'S' || grade === 'A') {
+                playTone(500, 'sine', 0.1);
+                setTimeout(() => playTone(800, 'sine', 0.4), 100);
+            } else {
+                playTone(150, 'sawtooth', 0.3);
+            }
+
+            // Update Stats
+            state.stats.played++;
+            if (grade === 'S' || grade === 'A') {
+                state.stats.streak++;
+                state.stats.perfects++;
+            } else {
+                state.stats.streak = 0;
+            }
+            
+            // Update UI Stats
+            el.streakVal.textContent = state.stats.streak;
+            el.scoreVal.textContent = Math.floor((state.stats.perfects / state.stats.played) * 100) + "%";
+
+            // Show Results on Orb
+            el.timer.className = "timer-display";
+            el.timer.style.filter = "none";
+            el.timer.style.opacity = "1";
+            el.timer.textContent = actualTime.toFixed(2);
+            el.timer.style.color = gradeColor;
+            el.ring.style.stroke = gradeColor;
+            el.status.textContent = grade + " RANK";
+            el.status.style.color = gradeColor;
+
+            // Show Result Modal
+            setTimeout(() => {
+                el.resGrade.textContent = grade;
+                el.resGrade.style.color = gradeColor;
+                el.resDiff.textContent = `${diffSigned > 0 ? '+' : ''}${diffSigned.toFixed(3)}s`;
+                el.resultScreen.classList.remove('hidden');
+            }, 600); // Small delay so they see the number on the orb first
+        }
+
+        /* --- EVENT LISTENERS --- */
+
+        // 1. Click Main Orb
+        el.orb.addEventListener('mousedown', handleInput);
+        el.orb.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent double tap zoom
+            handleInput(e);
+        });
+
+        function handleInput(e) {
+            // If overlays are open, ignore orb clicks
+            if (!el.startScreen.classList.contains('hidden')) return;
+            if (!el.resultScreen.classList.contains('hidden')) return;
+
+            if (state.isRunning) {
+                stopTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        // 2. Initialize Game
+        el.btnInit.addEventListener('click', () => {
+            setupRound();
+        });
+
+        // 3. Next Round (The Fix)
+        el.btnNext.addEventListener('click', (e) => {
+            e.stopPropagation(); // Stop click from hitting elements below
+            setupRound(); // This now cleanly resets everything
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Invisible Maze 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe;
+            --bg-dark: #0a0a0f;
+            --glass: rgba(255, 255, 255, 0.05);
+            --tile-size: clamp(40px, 8vw, 70px);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+            background-color: var(--bg-dark);
+            color: white;
+            touch-action: none; /* Prevent scroll on mobile */
+        }
+
+        /* Full Screen Overlay to hijack Blogger layout */
+        #game-root {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Grid Container */
+        #grid-container {
+            display: grid;
+            gap: 6px;
+            padding: 10px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 1rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        /* Tiles */
+        .tile {
+            width: var(--tile-size);
+            height: var(--tile-size);
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        /* States */
+        .tile.path-visible {
+            background: rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 15px var(--neon-blue);
+            border-color: var(--neon-blue);
+        }
+
+        .tile.player {
+            background: var(--neon-blue);
+            box-shadow: 0 0 20px var(--neon-blue), inset 0 0 10px white;
+            z-index: 10;
+            transform: scale(1.1);
+        }
+
+        .tile.start {
+            border: 2px solid #00ff88;
+        }
+
+        .tile.end {
+            border: 2px solid #bc13fe;
+            background: rgba(188, 19, 254, 0.1);
+        }
+        
+        .tile.end::after {
+            content: '\f11e'; /* Flag icon */
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #bc13fe;
+            font-size: 1.2rem;
+        }
+
+        .tile.wrong {
+            animation: shake 0.4s ease-in-out;
+            background: #ff0055 !important;
+            box-shadow: 0 0 20px #ff0055;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes glowText {
+            0%, 100% { text-shadow: 0 0 10px var(--neon-blue); }
+            50% { text-shadow: 0 0 20px var(--neon-purple); }
+        }
+
+        /* UI Elements */
+        .glass-panel {
+            background: rgba(13, 13, 18, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+
+        .btn-neon {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 12px 30px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-neon:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        /* Controls for Mobile */
+        #d-pad {
+            display: none; /* Hidden on desktop by default */
+        }
+        @media (max-width: 768px) {
+            #d-pad {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+                margin-top: 20px;
+            }
+            .pad-btn {
+                width: 60px;
+                height: 60px;
+                background: rgba(255,255,255,0.1);
+                border-radius: 50%;
+                border: 1px solid rgba(255,255,255,0.2);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 24px;
+                touch-action: manipulation;
+            }
+            .pad-btn:active { background: var(--neon-blue); color: black; }
+        }
+
+        /* Scanline Effect */
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 243, 255, 0.1);
+            opacity: 0.6;
+            animation: scan 6s linear infinite;
+            pointer-events: none;
+            z-index: 9998;
+        }
+        @keyframes scan {
+            0% { top: -10%; }
+            100% { top: 110%; }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="game-root">
+        <div class="scanline"></div>
+
+        <!-- HUD -->
+        <div class="absolute top-4 w-full max-w-3xl px-6 flex justify-between items-center z-20">
+            <div class="flex items-center gap-4">
+                <div class="text-cyan-400 text-xl font-bold tracking-wider">
+                    LEVEL <span id="level-display" class="text-white text-2xl">1</span>
+                </div>
+            </div>
+            <div class="text-right">
+                 <button id="mute-btn" class="text-gray-400 hover:text-white transition"><i class="fas fa-volume-up"></i></button>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="screen-start" class="glass-panel p-10 text-center z-30 max-w-md mx-4">
+            <h1 class="text-5xl mb-2 font-bold text-white" style="animation: glowText 2s infinite;">INVISIBLE MAZE</h1>
+            <p class="text-gray-300 mb-8 text-lg">Memorize the path. One mistake = Game Over.</p>
+            
+            <div class="mb-6 text-left bg-black/30 p-4 rounded-lg text-sm text-gray-400">
+                <p class="mb-2"><i class="fas fa-eye text-cyan-400 mr-2"></i> Path appears for 3 seconds.</p>
+                <p class="mb-2"><i class="fas fa-brain text-purple-400 mr-2"></i> It vanishes. You must navigate blindly.</p>
+                <p><i class="fas fa-skull text-red-400 mr-2"></i> Don't touch the walls.</p>
+                <p class="mt-4 text-xs text-gray-500 border-t border-gray-700 pt-2">
+                    <i class="fas fa-gamepad mr-1"></i> Desktop: Arrows / WASD <br>
+                    <i class="fas fa-mobile-alt mr-1"></i> Mobile: Swipe or D-Pad
+                </p>
+            </div>
+
+            <button id="btn-start" class="btn-neon w-full">INITIALIZE</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="screen-gameover" class="glass-panel p-10 text-center z-30 max-w-md mx-4 hidden">
+            <h2 class="text-4xl mb-2 font-bold text-red-500">SYSTEM FAILURE</h2>
+            
+            <div class="my-6 border-t border-b border-gray-700 py-4">
+                <p class="text-cyan-400 text-xl">Level Reached</p>
+                <p class="text-6xl font-bold text-white mb-4" id="final-level">1</p>
+                
+                <!-- Dynamic Feedback Section -->
+                <div class="bg-white/10 rounded-lg p-3 border border-white/20">
+                    <p class="text-gray-300 text-xs uppercase tracking-widest mb-1">Analysis</p>
+                    <p id="feedback-text" class="text-lg font-bold text-yellow-400">...</p>
+                </div>
+            </div>
+
+            <button id="btn-restart" class="btn-neon w-full">REBOOT SYSTEM</button>
+        </div>
+
+        <!-- Countdown Overlay -->
+        <div id="screen-countdown" class="absolute inset-0 flex items-center justify-center z-40 pointer-events-none hidden">
+            <h1 id="countdown-text" class="text-8xl font-bold text-cyan-400 drop-shadow-[0_0_15px_rgba(0,243,255,0.8)]">3</h1>
+        </div>
+
+        <!-- Win Level Overlay -->
+        <div id="screen-win" class="absolute inset-0 flex items-center justify-center z-40 pointer-events-none hidden bg-black/60 backdrop-blur-sm">
+            <div class="text-center">
+                <h1 class="text-6xl font-bold text-green-400 mb-2">SYNC COMPLETE</h1>
+                <p class="text-white tracking-widest">LOADING NEXT SECTOR...</p>
+            </div>
+        </div>
+
+        <!-- The Grid -->
+        <div id="game-area" class="relative hidden flex flex-col items-center">
+            <div id="grid-container">
+                <!-- Grid generated by JS -->
+            </div>
+
+            <!-- Mobile Controls -->
+            <div id="d-pad">
+                <div></div>
+                <div class="pad-btn" data-dir="up"><i class="fas fa-chevron-up"></i></div>
+                <div></div>
+                <div class="pad-btn" data-dir="left"><i class="fas fa-chevron-left"></i></div>
+                <div class="pad-btn" data-dir="down"><i class="fas fa-chevron-down"></i></div>
+                <div class="pad-btn" data-dir="right"><i class="fas fa-chevron-right"></i></div>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-2 text-gray-600 text-xs font-mono">V.2025.1.3 // NEURAL_LINK_ACTIVE</div>
+    </div>
+
+    <script>
+        /**
+         * AUDIO ENGINE
+         */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isMuted = false;
+
+        const Sound = {
+            playTone: (freq, type, duration, vol = 0.1) => {
+                if(isMuted) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            },
+            click: () => Sound.playTone(800, 'sine', 0.1),
+            move: () => Sound.playTone(300, 'triangle', 0.1, 0.05),
+            error: () => {
+                Sound.playTone(150, 'sawtooth', 0.3, 0.2);
+                Sound.playTone(100, 'sawtooth', 0.3, 0.2);
+            },
+            win: () => {
+                Sound.playTone(440, 'sine', 0.1);
+                setTimeout(() => Sound.playTone(554, 'sine', 0.1), 100);
+                setTimeout(() => Sound.playTone(659, 'sine', 0.4), 200);
+            },
+            count: () => Sound.playTone(1200, 'square', 0.05, 0.05)
+        };
+
+        /**
+         * GAME LOGIC
+         */
+        const STATE = {
+            level: 1,
+            gridSize: 5,
+            grid: [], // 2D array: 0 = wall, 1 = path
+            playerPos: {x: 0, y: 0},
+            endPos: {x: 0, y: 0},
+            isMemorizing: false,
+            canMove: false
+        };
+
+        // DOM Elements
+        const els = {
+            startScreen: document.getElementById('screen-start'),
+            gameScreen: document.getElementById('game-area'),
+            endScreen: document.getElementById('screen-gameover'),
+            winScreen: document.getElementById('screen-win'),
+            grid: document.getElementById('grid-container'),
+            level: document.getElementById('level-display'),
+            countdown: document.getElementById('screen-countdown'),
+            countText: document.getElementById('countdown-text'),
+            finalLevel: document.getElementById('final-level'),
+            feedbackText: document.getElementById('feedback-text'),
+            muteBtn: document.getElementById('mute-btn')
+        };
+
+        // --- Maze Generation (Random Walker) ---
+        function generateMaze(size) {
+            let grid = Array(size).fill().map(() => Array(size).fill(0));
+            let path = [];
+            
+            let x = 0;
+            let y = 0;
+            grid[y][x] = 1; // Start
+            path.push({x, y});
+
+            while(x < size - 1 || y < size - 1) {
+                let moveRight = Math.random() > 0.5;
+                if (x === size - 1) moveRight = false;
+                if (y === size - 1) moveRight = true;
+
+                if (moveRight) x++;
+                else y++;
+
+                grid[y][x] = 1;
+                path.push({x, y});
+            }
+            
+            STATE.endPos = {x: size-1, y: size-1};
+            return grid;
+        }
+
+        // --- Rendering ---
+        function renderGrid(revealPath = false) {
+            els.grid.innerHTML = '';
+            els.grid.style.gridTemplateColumns = `repeat(${STATE.gridSize}, 1fr)`;
+
+            for (let y = 0; y < STATE.gridSize; y++) {
+                for (let x = 0; x < STATE.gridSize; x++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.dataset.x = x;
+                    tile.dataset.y = y;
+
+                    if (x === 0 && y === 0) tile.classList.add('start');
+                    if (x === STATE.endPos.x && y === STATE.endPos.y) tile.classList.add('end');
+
+                    const isPath = STATE.grid[y][x] === 1;
+                    if (revealPath && isPath) tile.classList.add('path-visible');
+                    if (STATE.playerPos.x === x && STATE.playerPos.y === y) tile.classList.add('player');
+
+                    els.grid.appendChild(tile);
+                }
+            }
+        }
+
+        // --- Core Gameplay ---
+        function initGame() {
+            STATE.level = 1;
+            STATE.gridSize = 5;
+            els.startScreen.classList.add('hidden');
+            els.endScreen.classList.add('hidden');
+            els.gameScreen.classList.remove('hidden');
+            els.gameScreen.style.display = 'flex';
+            
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            startLevel();
+        }
+
+        function startLevel() {
+            STATE.playerPos = {x: 0, y: 0};
+            STATE.canMove = false;
+            STATE.isMemorizing = true;
+            
+            STATE.gridSize = 4 + Math.floor(STATE.level / 2);
+            if(STATE.gridSize > 8) STATE.gridSize = 8;
+
+            STATE.grid = generateMaze(STATE.gridSize);
+            els.level.textContent = STATE.level;
+            
+            renderGrid(true);
+            
+            let timeLeft = 3;
+            els.countdown.classList.remove('hidden');
+            els.countText.textContent = timeLeft;
+            Sound.count();
+
+            const timer = setInterval(() => {
+                timeLeft--;
+                if(timeLeft > 0) {
+                    els.countText.textContent = timeLeft;
+                    Sound.count();
+                } else {
+                    clearInterval(timer);
+                    els.countdown.classList.add('hidden');
+                    hidePathAndPlay();
+                }
+            }, 1000);
+        }
+
+        function hidePathAndPlay() {
+            STATE.isMemorizing = false;
+            STATE.canMove = true;
+            renderGrid(false);
+            Sound.playTone(600, 'sine', 0.5);
+        }
+
+        function move(dx, dy) {
+            if (!STATE.canMove) return;
+
+            const newX = STATE.playerPos.x + dx;
+            const newY = STATE.playerPos.y + dy;
+
+            if (newX < 0 || newX >= STATE.gridSize || newY < 0 || newY >= STATE.gridSize) return;
+
+            if (STATE.grid[newY][newX] === 0) {
+                handleDeath();
+            } else {
+                STATE.playerPos = {x: newX, y: newY};
+                Sound.move();
+                renderGrid(false);
+
+                if (newX === STATE.endPos.x && newY === STATE.endPos.y) {
+                    handleWin();
+                }
+            }
+        }
+
+        function handleDeath() {
+            Sound.error();
+            const playerTile = document.querySelector('.player');
+            if(playerTile) playerTile.classList.add('wrong');
+            
+            // Shake
+            els.grid.style.transform = "translateX(-10px)";
+            setTimeout(() => els.grid.style.transform = "translateX(10px)", 50);
+            setTimeout(() => els.grid.style.transform = "translateX(0)", 100);
+
+            STATE.canMove = false;
+            // Instant Death
+            setTimeout(gameOver, 800);
+        }
+
+        function handleWin() {
+            STATE.canMove = false;
+            Sound.win();
+            els.winScreen.classList.remove('hidden');
+            
+            setTimeout(() => {
+                els.winScreen.classList.add('hidden');
+                STATE.level++;
+                startLevel();
+            }, 2000);
+        }
+
+        // --- FUNNY FEEDBACK SYSTEM ---
+        function getFeedback(level) {
+            const feedbackEl = document.getElementById('feedback-text');
+            feedbackEl.className = "text-lg font-bold mt-2"; // Reset classes
+
+            if (level <= 1) {
+                feedbackEl.classList.add('text-red-400');
+                return "My pet goldfish has better memory. 🐠";
+            }
+            if (level <= 3) {
+                feedbackEl.classList.add('text-orange-400');
+                return "Have you tried turning your brain off and on again? 🔌";
+            }
+            if (level <= 6) {
+                feedbackEl.classList.add('text-yellow-400');
+                return "Not terrible. Not great, just... okay. 🤷‍♂️";
+            }
+            if (level <= 9) {
+                feedbackEl.classList.add('text-cyan-400');
+                return "Stop showing off, Einstein! 🧠✨";
+            }
+            // Level 10+
+            feedbackEl.classList.add('text-purple-400');
+            return "Are you a robot? You have to tell me. 🤖";
+        }
+
+        function gameOver() {
+            els.gameScreen.classList.add('hidden');
+            els.endScreen.classList.remove('hidden');
+            els.finalLevel.textContent = STATE.level;
+            
+            // Set the custom note based on score
+            els.feedbackText.textContent = getFeedback(STATE.level);
+        }
+
+        // --- Input Handling ---
+        window.addEventListener('keydown', (e) => {
+            if(e.key === "ArrowUp" || e.key === "w") move(0, -1);
+            if(e.key === "ArrowDown" || e.key === "s") move(0, 1);
+            if(e.key === "ArrowLeft" || e.key === "a") move(-1, 0);
+            if(e.key === "ArrowRight" || e.key === "d") move(1, 0);
+        });
+
+        document.querySelectorAll('.pad-btn').forEach(btn => {
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const dir = btn.dataset.dir;
+                if(dir === 'up') move(0, -1);
+                if(dir === 'down') move(0, 1);
+                if(dir === 'left') move(-1, 0);
+                if(dir === 'right') move(1, 0);
+                btn.style.background = 'var(--neon-blue)';
+            });
+            btn.addEventListener('touchend', () => {
+                btn.style.background = 'rgba(255,255,255,0.1)';
+            });
+        });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        
+        document.addEventListener('touchstart', function(event) {
+            touchStartX = event.changedTouches[0].screenX;
+            touchStartY = event.changedTouches[0].screenY;
+        }, false);
+        
+        document.addEventListener('touchend', function(event) {
+            const touchEndX = event.changedTouches[0].screenX;
+            const touchEndY = event.changedTouches[0].screenY;
+            handleSwipeGesture(touchStartX, touchStartY, touchEndX, touchEndY);
+        }, false);
+        
+        function handleSwipeGesture(startX, startY, endX, endY) {
+            const diffX = endX - startX;
+            const diffY = endY - startY;
+            if (Math.abs(diffX) < 30 && Math.abs(diffY) < 30) return;
+            
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (diffX > 0) move(1, 0); else move(-1, 0);
+            } else {
+                if (diffY > 0) move(0, 1); else move(0, -1);
+            }
+        }
+
+        document.getElementById('btn-start').addEventListener('click', initGame);
+        document.getElementById('btn-restart').addEventListener('click', initGame);
+        
+        els.muteBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            els.muteBtn.innerHTML = isMuted ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>';
+            els.muteBtn.classList.toggle('text-red-500');
+        });
+
+        function resizeGrid() {
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        }
+        window.addEventListener('resize', resizeGrid);
+        resizeGrid();
+
+    </script>
+</body>
+</html>

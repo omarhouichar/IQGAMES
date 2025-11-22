@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Size Sorter 2025</title>
+    <style>
+        /* --- Modern 2025 Aesthetic CSS --- */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap');
+
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --danger: #ff0055;
+            --warning: #ffcc00;
+            --bg-dark: #050510;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* Prevent scrolling while playing */
+            background-color: var(--bg-dark);
+            font-family: 'Rajdhani', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* The Game Container - Forces App-like Fullscreen overlay */
+        #game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+            z-index: 9999; /* Sit on top of Blog content */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* UI Layer */
+        #ui-layer {
+            position: absolute;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Let clicks pass through to canvas */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        /* HUD */
+        .hud-bar {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            color: white;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px var(--primary);
+            gap: 5px;
+        }
+
+        .stat-box {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 8px 5px; /* Tighter padding to fit 5 items */
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+            flex: 1; 
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-label { font-size: 0.65rem; color: #aaa; letter-spacing: 1px; margin-bottom: 2px;}
+        .stat-value { font-size: 1.1rem; font-family: 'Orbitron', sans-serif; color: var(--primary); line-height: 1;}
+        
+        .urgent { color: var(--danger) !important; text-shadow: 0 0 10px var(--danger); animation: pulse-red 0.5s infinite; }
+
+        @keyframes pulse-red {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Menus (Start / Game Over) */
+        .menu-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            z-index: 20;
+            transition: opacity 0.3s;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: white;
+            margin: 0 0 10px 0;
+            text-align: center;
+            background: -webkit-linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px var(--secondary));
+        }
+
+        p.subtitle {
+            color: #ccc;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 600px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            border: none;
+            padding: 15px 40px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.6);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Floating Instruction */
+        #instruction-toast {
+            position: absolute;
+            bottom: 12%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            color: var(--primary);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.5s;
+            pointer-events: none;
+            text-align: center;
+            border: 1px solid var(--primary);
+            white-space: nowrap;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .stat-value { font-size: 0.9rem; }
+            .stat-label { font-size: 0.55rem; }
+            .btn { padding: 12px 30px; font-size: 1rem; }
+            .subtitle { font-size: 1rem; padding: 0 20px; }
+            #instruction-toast { width: auto; bottom: 15%; font-size: 0.8rem; }
+            .hud-bar { gap: 3px; }
+            .stat-box { padding: 5px 2px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Heads Up Display -->
+        <div id="ui-layer">
+            <div class="hud-bar">
+                <div class="stat-box">
+                    <div class="stat-label">Level</div>
+                    <div class="stat-value" id="level-display">1</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Left</div>
+                    <div class="stat-value" id="remaining-display">10</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Time</div>
+                    <div class="stat-value" id="time-display">20.0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Score</div>
+                    <div class="stat-value" id="score-display">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Best</div>
+                    <div class="stat-value" id="best-display">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Instruction -->
+        <div id="instruction-toast">Click the SMALLEST circle!</div>
+
+        <!-- Start Menu -->
+        <div id="start-screen" class="menu-screen">
+            <h1>SIZE SORTER</h1>
+            <p class="subtitle">
+                <strong style="color:var(--primary)">Visual Intelligence Test</strong><br>
+                Click from <strong>SMALLEST to LARGEST</strong>.<br>
+                <span style="color:var(--warning)">Race against the clock!</span>
+            </p>
+            <button class="btn" onclick="startGame()">Enter System</button>
+        </div>
+
+        <!-- Game Over Menu -->
+        <div id="gameover-screen" class="menu-screen hidden">
+            <h1 style="color: var(--danger); -webkit-text-fill-color: var(--danger);">SYSTEM FAILURE</h1>
+            <p class="subtitle">
+                <span id="fail-message">You clicked the wrong size.</span><br><br>
+                Final Score: <span id="final-score" style="color:white">0</span><br>
+                Best Record: <span id="final-best" style="color:var(--primary)">0</span>
+            </p>
+            <button class="btn" onclick="resetGame()">Reboot</button>
+        </div>
+    </div>
+
+    <script>
+        /* ---------------- AUDIO ENGINE (Web Audio API) ---------------- */
+        // Synthesizes sounds so no external assets are required
+        const AudioEngine = {
+            ctx: null,
+            init: function() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                // Resume context if suspended (common on mobile)
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone: function(freq, type, duration, vol) {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            },
+            playPop: function(pitchMod) {
+                // High pitched ping for success
+                this.playTone(600 + (pitchMod * 50), 'sine', 0.3, 0.1);
+                // Subtle low thud
+                this.playTone(200, 'triangle', 0.1, 0.05);
+            },
+            playError: function() {
+                // Sawtooth buzz for error
+                this.playTone(150, 'sawtooth', 0.4, 0.2);
+                this.playTone(100, 'square', 0.4, 0.2);
+            },
+            playWin: function() {
+                // Chord for level clear
+                setTimeout(() => this.playTone(400, 'sine', 0.5, 0.1), 0);
+                setTimeout(() => this.playTone(500, 'sine', 0.5, 0.1), 100);
+                setTimeout(() => this.playTone(600, 'sine', 0.8, 0.1), 200);
+            },
+            playTimeout: function() {
+                this.playTone(100, 'sawtooth', 0.8, 0.3);
+            }
+        };
+
+        /* ---------------- GAME ENGINE ---------------- */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+        let lastTime = 0;
+        
+        // Screen Logic Vars
+        let logicalWidth, logicalHeight;
+
+        // Funny Feedback Phrases
+        const FEEDBACK = {
+            success: [
+                "Nice eyes!", "Sharp!", "Tiny one gone!", "Precision!", 
+                "Micro-manager!", "Clean click!", "Not bad!", "Pixel perfect!",
+                "Sniper!"
+            ],
+            levelUp: [
+                "Brain expanding...", "Too easy?", "Leveling up chaos...", 
+                "Are you a robot?", "System integrity: 100%", "Quantum leap!",
+                "Speed increasing!"
+            ],
+            fail: [
+                "That was huge!", "Get glasses?", "Mathematical failure.", 
+                "Size matters.", "Chaos won.", "Error 404: Skill not found.",
+                "Too big!", "Visual sensors offline?", "Big mistake. Literally."
+            ],
+            timeout: [
+                "Too slow!", "Time's up!", "Lag detected?", "Faster!", 
+                "Clock beat you.", "Turtle speed.", "Expired."
+            ]
+        };
+
+        // Game State
+        let state = {
+            circles: [],
+            particles: [],
+            level: 1,
+            score: 0,
+            bestScore: parseInt(localStorage.getItem('sizeSorterBest')) || 0,
+            sortedRadii: [], // To track the correct order
+            isPlaying: false,
+            timer: 20,
+            maxTime: 20
+        };
+
+        // Configuration
+        const CONFIG = {
+            baseSpeed: 0.5,
+            circleCount: 10,
+            minRadius: 15,
+            maxRadius: 65,
+            colors: ['#00f2ff', '#00c3ff', '#008cff', '#0051ff', '#3300ff']
+        };
+
+        /* ---------------- RESIZE HANDLING (High DPI Support) ---------------- */
+        function resize() {
+            // Get the pixel ratio (1 for standard, 2 or 3 for retina/mobile)
+            const dpr = window.devicePixelRatio || 1;
+            
+            // Logical size (CSS pixels)
+            logicalWidth = window.innerWidth;
+            logicalHeight = window.innerHeight;
+
+            // Set canvas internal resolution to match physical pixels
+            canvas.width = logicalWidth * dpr;
+            canvas.height = logicalHeight * dpr;
+
+            // Set canvas CSS size to match logical pixels
+            canvas.style.width = logicalWidth + 'px';
+            canvas.style.height = logicalHeight + 'px';
+
+            // Scale all drawing operations by dpr so we can code in logical pixels
+            ctx.scale(dpr, dpr);
+
+            // Adjust Max Radius for mobile screens so it's not too crowded
+            if (logicalWidth < 600) {
+                CONFIG.maxRadius = 45;
+                CONFIG.minRadius = 12;
+            } else {
+                CONFIG.maxRadius = 65;
+                CONFIG.minRadius = 15;
+            }
+        }
+        
+        window.addEventListener('resize', resize);
+        resize();
+
+        /* ---------------- CLASSES ---------------- */
+        class Circle {
+            constructor(radius) {
+                this.radius = radius;
+                // Ensure spawn inside screen (using logicalWidth/Height)
+                this.x = Math.random() * (logicalWidth - radius * 2) + radius;
+                this.y = Math.random() * (logicalHeight - radius * 2) + radius;
+                
+                // Velocity (Random direction)
+                let speed = CONFIG.baseSpeed + (state.level * 0.2); 
+                let angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                
+                // Visuals
+                this.color = CONFIG.colors[Math.floor(Math.random() * CONFIG.colors.length)];
+                this.pulse = 0;
+                this.id = Math.random().toString(36).substr(2, 9);
+            }
+
+            update() {
+                // Move
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Bounce off walls (Use logical dimensions)
+                if (this.x - this.radius < 0 || this.x + this.radius > logicalWidth) {
+                    this.vx *= -1;
+                    this.x = Math.max(this.radius, Math.min(logicalWidth - this.radius, this.x));
+                }
+                if (this.y - this.radius < 0 || this.y + this.radius > logicalHeight) {
+                    this.vy *= -1;
+                    this.y = Math.max(this.radius, Math.min(logicalHeight - this.radius, this.y));
+                }
+
+                // Gentle pulsing animation
+                this.pulse += 0.05;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                
+                // Gradient Fill
+                let grad = ctx.createRadialGradient(this.x, this.y, this.radius * 0.2, this.x, this.y, this.radius);
+                grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+                grad.addColorStop(0.5, this.color);
+                grad.addColorStop(1, 'rgba(0,0,0,0.1)');
+                
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Glow Ring
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 15 + Math.sin(this.pulse) * 5;
+                ctx.shadowColor = this.color;
+                ctx.stroke();
+                ctx.shadowBlur = 0; // Reset
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 1;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.03 + 0.01;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        /* ---------------- GAME LOGIC ---------------- */
+        function spawnCircles() {
+            state.circles = [];
+            let usedRadii = [];
+
+            for (let i = 0; i < CONFIG.circleCount; i++) {
+                // Generate unique, distinct radii to make comparison fair
+                let r;
+                let safe = false;
+                let attempts = 0;
+                
+                // Try to find a radius that isn't too close to existing ones
+                while(!safe && attempts < 100) {
+                    r = Math.floor(Math.random() * (CONFIG.maxRadius - CONFIG.minRadius) + CONFIG.minRadius);
+                    safe = true;
+                    for(let ur of usedRadii) {
+                        if(Math.abs(ur - r) < 4) safe = false; // Must differ by at least 4px
+                    }
+                    attempts++;
+                }
+                usedRadii.push(r);
+                state.circles.push(new Circle(r));
+            }
+
+            // Determine the correct order (Smallest to Largest)
+            state.sortedRadii = state.circles.map(c => c.radius).sort((a, b) => a - b);
+        }
+
+        function updateHUD() {
+            document.getElementById('level-display').innerText = state.level;
+            document.getElementById('score-display').innerText = state.score;
+            document.getElementById('remaining-display').innerText = state.circles.length;
+            document.getElementById('best-display').innerText = state.bestScore;
+            
+            const timeEl = document.getElementById('time-display');
+            timeEl.innerText = state.timer.toFixed(1);
+            
+            if (state.timer <= 5) {
+                timeEl.classList.add('urgent');
+            } else {
+                timeEl.classList.remove('urgent');
+            }
+        }
+
+        // Helper to get random phrase
+        function getRandomPhrase(type) {
+            const list = FEEDBACK[type];
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        function showToast(msg, color) {
+            const t = document.getElementById('instruction-toast');
+            t.innerText = msg;
+            t.style.color = color || '#00f2ff';
+            t.style.borderColor = color || '#00f2ff';
+            t.style.opacity = 1;
+            
+            if (t.hideTimeout) clearTimeout(t.hideTimeout);
+            t.hideTimeout = setTimeout(() => { t.style.opacity = 0; }, 2000);
+        }
+
+        function gameLoop(timestamp) {
+            if (!state.isPlaying) return;
+
+            // Calculate delta time
+            if (!lastTime) lastTime = timestamp;
+            const deltaTime = (timestamp - lastTime) / 1000; // Seconds
+            lastTime = timestamp;
+
+            // Timer Logic
+            if (state.isPlaying) {
+                state.timer -= deltaTime;
+                if (state.timer <= 0) {
+                    state.timer = 0;
+                    gameOver(true); // true = timeout
+                    updateHUD();
+                    return; // Stop loop
+                }
+                // Update HUD every frame? Better to throttle, but for smooth timer we'll do every frame
+                document.getElementById('time-display').innerText = Math.max(0, state.timer).toFixed(1);
+                if (state.timer <= 5) {
+                    document.getElementById('time-display').classList.add('urgent');
+                }
+            }
+
+            // Clear using logical dimensions
+            ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+
+            // Update & Draw Circles
+            state.circles.forEach(c => {
+                c.update();
+                c.draw();
+            });
+
+            // Update & Draw Particles
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.update();
+                p.draw();
+                if (p.life <= 0) {
+                    state.particles.splice(i, 1);
+                }
+            }
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function handleInput(e) {
+            if (e.type === 'touchstart') {
+                e.preventDefault();
+            }
+
+            if (!state.isPlaying) return;
+
+            // Get coordinates
+            const rect = canvas.getBoundingClientRect();
+            let clientX, clientY;
+
+            if(e.type === 'touchstart') {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            
+            let clickedCircleIndex = -1;
+
+            for (let i = 0; i < state.circles.length; i++) {
+                const c = state.circles[i];
+                const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2);
+                if (dist < c.radius) {
+                    clickedCircleIndex = i;
+                    break; // Found one
+                }
+            }
+
+            if (clickedCircleIndex !== -1) {
+                const clickedCircle = state.circles[clickedCircleIndex];
+                const targetRadius = state.sortedRadii[0];
+
+                if (clickedCircle.radius === targetRadius) {
+                    // CORRECT
+                    AudioEngine.playPop(state.circles.length); 
+                    
+                    for(let k=0; k<10; k++) {
+                        state.particles.push(new Particle(clickedCircle.x, clickedCircle.y, clickedCircle.color));
+                    }
+
+                    state.circles.splice(clickedCircleIndex, 1);
+                    state.sortedRadii.shift();
+                    state.score += 100 * state.level;
+
+                    if (Math.random() > 0.7 && state.circles.length > 0) {
+                        showToast(getRandomPhrase('success'), "#fff");
+                    }
+                    
+                    // Small time bonus? No, let's keep it strict for challenge.
+                    updateHUD();
+
+                    if (state.circles.length === 0) {
+                        levelComplete();
+                    }
+                } else {
+                    // WRONG
+                    gameOver(false);
+                }
+            }
+        }
+
+        function levelComplete() {
+            state.isPlaying = false; // Pause time
+            AudioEngine.playWin();
+            showToast(getRandomPhrase('levelUp'), "#00ff88");
+            state.level++;
+            state.score += 1000;
+            
+            // Increase difficulty: Less time per level
+            // Level 1 = 25s, Level 2 = 24s... Min 10s
+            const newTime = Math.max(10, 25 - (state.level * 1.5));
+            state.maxTime = newTime;
+            
+            setTimeout(() => {
+                state.timer = state.maxTime;
+                state.isPlaying = true;
+                lastTime = performance.now();
+                spawnCircles();
+                updateHUD();
+                document.getElementById('time-display').classList.remove('urgent');
+                setTimeout(() => showToast("FIND THE SMALLEST"), 1000);
+                requestAnimationFrame(gameLoop);
+            }, 1500);
+        }
+
+        function startGame() {
+            AudioEngine.init();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('time-display').classList.remove('urgent');
+            
+            state.level = 1;
+            state.score = 0;
+            state.bestScore = parseInt(localStorage.getItem('sizeSorterBest')) || 0;
+            state.particles = [];
+            state.isPlaying = true;
+            state.timer = 25; // Starting time
+            state.maxTime = 25;
+            
+            lastTime = performance.now();
+            spawnCircles();
+            updateHUD();
+            showToast("FIND THE SMALLEST");
+            
+            if (animationId) cancelAnimationFrame(animationId);
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resetGame() {
+            document.getElementById('gameover-screen').classList.add('hidden');
+            startGame();
+        }
+
+        function gameOver(isTimeout) {
+            state.isPlaying = false;
+            if(animationId) cancelAnimationFrame(animationId);
+
+            if (isTimeout) {
+                AudioEngine.playTimeout();
+                document.getElementById('fail-message').innerText = getRandomPhrase('timeout');
+            } else {
+                AudioEngine.playError();
+                document.getElementById('fail-message').innerText = getRandomPhrase('fail');
+            }
+
+            if (state.score > state.bestScore) {
+                state.bestScore = state.score;
+                localStorage.setItem('sizeSorterBest', state.bestScore);
+            }
+
+            document.getElementById('final-score').innerText = state.score;
+            document.getElementById('final-best').innerText = state.bestScore;
+            
+            document.getElementById('gameover-screen').classList.remove('hidden');
+        }
+
+        // Input Listeners
+        canvas.addEventListener('mousedown', handleInput);
+        canvas.addEventListener('touchstart', handleInput, { passive: false });
+
+        document.body.addEventListener('touchmove', function(e) { 
+            if(e.target === canvas) {
+                e.preventDefault(); 
+            }
+        }, { passive: false });
+
+    </script>
+</body>
+</html>
